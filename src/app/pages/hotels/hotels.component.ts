@@ -28,6 +28,7 @@ interface Room {
   reviews: number;
   icon: string;
   images?: string[]; // Room photos/images
+  status?: string;
 }
 
 interface RoomVariant {
@@ -194,6 +195,12 @@ export class HotelsComponent implements OnInit, OnDestroy {
   showIdentityVerification = signal<boolean>(false);
   hotelAutoConfirmationEnabled = signal<boolean>(false);
   isCheckingAutoConfirmation = signal<boolean>(false);
+  pendingIdentityBookingId = signal<string | null>(null);
+  pendingIdentitySessionUrl = signal<string>('');
+  pendingIdentitySessionToken = signal<string>('');
+  pendingIdentityQrCode = signal<string>('');
+  pendingIdentitySessionExpiresAt = signal<string>('');
+  bookingStatusMessage = signal<string>('');
   reviewRating = signal<number>(0);
   reviewText = signal<string>('');
 
@@ -204,6 +211,7 @@ export class HotelsComponent implements OnInit, OnDestroy {
   currentPage = signal<number>(1);
   itemsPerPage = signal<number>(6);
   private autoRefreshTimeout: ReturnType<typeof setTimeout> | null = null;
+  private pendingIdentityCleanupTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // Computed values
   filteredHotels = computed(() => {
@@ -337,6 +345,8 @@ export class HotelsComponent implements OnInit, OnDestroy {
       clearTimeout(this.autoRefreshTimeout);
       this.autoRefreshTimeout = null;
     }
+
+    this.clearPendingIdentityCleanupTimer();
   }
 
   /**
@@ -422,6 +432,7 @@ export class HotelsComponent implements OnInit, OnDestroy {
                   price: room.price || 0,
                   originalPrice: room.originalPrice || room.price || 0,
                   maxGuests: room.maxGuests || room.capacity || 2,
+                  status: room.status,
                   amenities: room.amenities || [],
                   rating: room.rating || 4.0,
                   reviews: room.reviews || room.reviewCount || 0,
@@ -849,6 +860,18 @@ export class HotelsComponent implements OnInit, OnDestroy {
     return contactlessEnabled;
   }
 
+  getBookingReferencePreview(): string {
+    const hotelCode = (this.selectedHotel()?.name || 'HOTEL')
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 4)
+      .toUpperCase()
+      .padEnd(4, 'X');
+    const roomCode = (this.selectedRoom()?.id || 'ROOM').slice(-4).toUpperCase();
+    const checkInCode = (this.checkInDate() || '0000-00-00').replace(/-/g, '').slice(-6);
+
+    return `${hotelCode}-${checkInCode}-${roomCode}`;
+  }
+
   toggleFavorite(hotelId: string): void {
     const favs = new Set(this.favorites());
     if (favs.has(hotelId)) {
@@ -894,7 +917,16 @@ export class HotelsComponent implements OnInit, OnDestroy {
 
       // Add this room to the variant
       const variant = variantMap.get(variantKey)!;
-      variant.availableCount++;
+      
+      // If we have a date range, all rooms returned are available for those dates.
+      // If not, we only count rooms that are physically 'available'.
+      const isActuallyAvailable = this.checkInDate() && this.checkOutDate() 
+        ? true 
+        : room.status === 'available';
+
+      if (isActuallyAvailable) {
+        variant.availableCount++;
+      }
       variant.roomIds.push(room.id);
     });
 
@@ -1122,6 +1154,7 @@ export class HotelsComponent implements OnInit, OnDestroy {
 
           this.selectedHotel.set(hotel);
           this.selectedRoom.set(room);
+          this.useContactlessCheckIn.set(false);
           this.showBookingForm.set(true);
         } else {
           console.log('❌ Room is not available for selected dates');
@@ -1178,7 +1211,70 @@ export class HotelsComponent implements OnInit, OnDestroy {
     this.selectedHotel.set(null);
     this.selectedRoom.set(null);
     this.useContactlessCheckIn.set(false); // Reset to traditional booking by default
+    this.clearPendingIdentityState();
     this.resetBookingForm();
+  }
+
+  private clearPendingIdentityCleanupTimer(): void {
+    if (this.pendingIdentityCleanupTimeout) {
+      clearTimeout(this.pendingIdentityCleanupTimeout);
+      this.pendingIdentityCleanupTimeout = null;
+    }
+  }
+
+  private clearPendingIdentityState(): void {
+    this.clearPendingIdentityCleanupTimer();
+    this.pendingIdentityBookingId.set(null);
+    this.pendingIdentitySessionUrl.set('');
+    this.pendingIdentitySessionToken.set('');
+    this.pendingIdentityQrCode.set('');
+    this.pendingIdentitySessionExpiresAt.set('');
+  }
+
+  private schedulePendingIdentityCleanup(expiresAt?: string | null): void {
+    this.clearPendingIdentityCleanupTimer();
+
+    if (!expiresAt) {
+      return;
+    }
+
+    const expiresAtMs = new Date(expiresAt).getTime();
+    if (Number.isNaN(expiresAtMs)) {
+      return;
+    }
+
+    const msUntilExpiry = expiresAtMs - Date.now();
+    if (msUntilExpiry <= 0) {
+      this.cleanupPendingIdentitySession('Self check-in session expired before completion. Please start again.');
+      return;
+    }
+
+    this.pendingIdentityCleanupTimeout = setTimeout(() => {
+      this.cleanupPendingIdentitySession('Self check-in session expired before completion. The pending session was removed.');
+    }, msUntilExpiry + 1000);
+  }
+
+  private cleanupPendingIdentitySession(message: string): void {
+    const pendingBookingId = this.pendingIdentityBookingId();
+
+    this.showIdentityVerification.set(false);
+
+    if (!pendingBookingId) {
+      this.clearPendingIdentityState();
+      return;
+    }
+
+    this.hotelService.cleanupIdentityVerification(pendingBookingId).subscribe({
+      next: () => {
+        this.clearPendingIdentityState();
+        this.bookingError.set(message);
+        this.loadHotelsFromAPI();
+      },
+      error: () => {
+        this.clearPendingIdentityState();
+        this.bookingError.set('Pending self check-in session expired, but cleanup may need manual review.');
+      }
+    });
   }
 
   closeDatePickerOverlay(): void {
@@ -1256,9 +1352,56 @@ export class HotelsComponent implements OnInit, OnDestroy {
     // If hotel supports contactless AND user chose it, use contactless flow
     if (hotelSupportsContactless && userWantsContactless) {
       console.log('✅ CONTACTLESS: Hotel supports + User chose contactless');
-      console.log('🔐 Showing identity verification');
+      console.log('🔐 Creating pending booking and identity session');
       this.hotelAutoConfirmationEnabled.set(true);
-      this.showIdentityVerification.set(true);
+      this.isLoadingBooking.set(true);
+      this.bookingError.set('');
+
+      const seedIdentity = {
+        bookingReference: this.getBookingReferencePreview(),
+        fullName: this.customerName(),
+        idType: 'passport',
+        idNumber: '',
+        verified: false
+      };
+
+      this.hotelService.createBookingWithAutoConfirmation({
+        hotelId: this.selectedHotel()!.id,
+        roomId: this.selectedRoom()!.id,
+        checkIn: this.checkInDate(),
+        checkOut: this.checkOutDate(),
+        guests: this.guests(),
+        roomCount: this.rooms(),
+        totalPrice: this.calculateTotalPrice(),
+        customerName: this.customerName(),
+        customerEmail: this.customerEmail(),
+        customerPhone: this.customerPhone(),
+        specialRequests: this.specialRequests()
+      }, seedIdentity).subscribe({
+        next: (response: any) => {
+          if (response?.status === 'error' || !response?.data?._id) {
+            this.bookingError.set(response?.message || 'Failed to start self check-in.');
+            this.isLoadingBooking.set(false);
+            return;
+          }
+
+          const createdBooking = response.data;
+          const session = createdBooking.identityVerificationSession || {};
+          this.pendingIdentityBookingId.set(createdBooking._id);
+          this.pendingIdentitySessionUrl.set(session?.qrSession?.url || '');
+          this.pendingIdentitySessionToken.set(session?.qrSession?.token || '');
+          this.pendingIdentityQrCode.set(session?.qrCode || '');
+          this.pendingIdentitySessionExpiresAt.set(session?.qrSession?.expiresAt || '');
+          this.schedulePendingIdentityCleanup(session?.qrSession?.expiresAt || '');
+          this.showIdentityVerification.set(true);
+          this.isLoadingBooking.set(false);
+        },
+        error: (error: any) => {
+          console.error('❌ Failed to create self check-in booking:', error);
+          this.bookingError.set('Failed to start self check-in. Please try again.');
+          this.isLoadingBooking.set(false);
+        }
+      });
     } else {
       // Traditional payment flow
       console.log('💳 TRADITIONAL: Using payment flow');
@@ -1282,7 +1425,74 @@ export class HotelsComponent implements OnInit, OnDestroy {
     console.log('🔐 ✅ IDENTITY VERIFIED - Callback triggered');
     console.log('🆔 Verification data received:', verification);
     this.showIdentityVerification.set(false);
+    this.clearPendingIdentityCleanupTimer();
     console.log('✅ Identity verification modal hidden');
+
+    const pendingBookingId = this.pendingIdentityBookingId();
+    if (pendingBookingId) {
+      this.isLoadingBooking.set(true);
+      this.bookingError.set('');
+
+      this.hotelService.submitIdentityVerification(pendingBookingId, verification, 'web', this.pendingIdentitySessionToken()).subscribe({
+        next: (response: any) => {
+          this.isLoadingBooking.set(false);
+
+          if (response?.status === 'error') {
+            this.bookingError.set(response?.message || 'Failed to submit identity verification.');
+            return;
+          }
+
+          const bookingStatus = response?.data?.bookingStatus;
+
+          if (bookingStatus === 'confirmed') {
+            this.bookingSuccess.set(true);
+            this.bookingStatusMessage.set(`Your stay at ${this.selectedHotel()?.name} has been successfully booked.`);
+            this.handleBookingCreated({ _id: pendingBookingId }, true, this.calculateTotalPrice());
+            this.clearPendingIdentityState();
+
+            setTimeout(() => {
+              this.closeBooking();
+              this.bookingSuccess.set(false);
+            }, 2500);
+          } else {
+            this.bookingSuccess.set(true);
+            this.bookingStatusMessage.set('Identity submitted. Hotel staff will review it before approving self check-in. You can continue to your dashboard.');
+            this.handleBookingCreated({ _id: pendingBookingId }, true, this.calculateTotalPrice());
+            this.clearPendingIdentityState();
+            
+            // For manual review, we keep the modal open a bit longer or let the user close it
+            setTimeout(() => {
+              this.closeBooking();
+              this.bookingSuccess.set(false);
+            }, 5000);
+          }
+        },
+        error: (error: any) => {
+          console.error('❌ Failed to submit identity verification:', error);
+          if (error?.status === 410) {
+            this.clearPendingIdentityState();
+            this.bookingError.set('Self check-in session expired before submission completed. Please start again.');
+            this.loadHotelsFromAPI();
+            return;
+          }
+
+          this.bookingError.set('Failed to submit identity verification. Please try again.');
+          this.isLoadingBooking.set(false);
+        }
+      });
+      return;
+    }
+
+    if (verification?.fallbackRequired || !verification?.verified) {
+      console.log('🟠 Verification requires manual review - creating standard booking fallback');
+      this.hotelAutoConfirmationEnabled.set(false);
+      this.toastService.warning(
+        'Automatic self check-in was not approved. Your booking will continue and the hotel team will verify identity manually before digital access is issued.',
+        7000
+      );
+      this.completeBookingFlow(null);
+      return;
+    }
 
     // Complete booking with smart lock access
     console.log('🔐 Calling completeBookingFlow with verification data');
@@ -1291,8 +1501,32 @@ export class HotelsComponent implements OnInit, OnDestroy {
 
   onIdentityVerificationCancelled(): void {
     console.log('🔐 ❌ IDENTITY VERIFICATION CANCELLED - Callback triggered');
+    this.cleanupPendingIdentitySession('Self check-in cancelled. No pending verification session was kept.');
+  }
+
+  useManualCheckInInstead(): void {
+    this.useContactlessCheckIn.set(false);
+    this.bookingError.set('');
+    const pendingBookingId = this.pendingIdentityBookingId();
     this.showIdentityVerification.set(false);
-    this.bookingError.set('Identity verification cancelled. Please try again.');
+    this.clearPendingIdentityCleanupTimer();
+
+    if (!pendingBookingId) {
+      this.toastService.warning('Switched back to front desk check-in. Choose a payment method to continue the manual booking flow.');
+      return;
+    }
+
+    this.hotelService.cleanupIdentityVerification(pendingBookingId).subscribe({
+      next: () => {
+        this.clearPendingIdentityState();
+        this.loadHotelsFromAPI();
+        this.toastService.warning('Switched back to front desk check-in. The temporary self check-in session was removed.');
+      },
+      error: () => {
+        this.clearPendingIdentityState();
+        this.toastService.warning('Switched back to front desk check-in. Pending self check-in cleanup may need manual review.');
+      }
+    });
   }
 
   completeBookingFlow(identityVerification: any): void {
@@ -1331,13 +1565,9 @@ export class HotelsComponent implements OnInit, OnDestroy {
         next: (response: any) => {
           console.log('✅ Booking created with auto-confirmation:', response.data);
           this.bookingSuccess.set(true);
+          this.handleBookingCreated(response?.data, true, booking.totalPrice);
 
           setTimeout(() => {
-            alert(`✅ Booking Confirmed!\n\nHotel: ${this.selectedHotel()!.name}\nRoom: ${this.selectedRoom()!.type}\nTotal: ${this.formatPrice(booking.totalPrice)}\n\n🔐 Smart Lock Access:\nYour access code and QR code have been sent to ${this.customerEmail()}`);
-            // Decrement room availability immediately in the UI
-            this.decrementRoomAvailability();
-            // Then refresh hotel list from API to ensure sync
-            this.loadHotelsFromAPI();
             this.closeBooking();
             this.bookingSuccess.set(false);
           }, 1500);
@@ -1359,13 +1589,9 @@ export class HotelsComponent implements OnInit, OnDestroy {
           console.log('✅ Booking API response:', response);
           console.log('✅ Booking created successfully:', response.data);
           this.bookingSuccess.set(true);
+          this.handleBookingCreated(response?.data, false, booking.totalPrice);
 
           setTimeout(() => {
-            alert(`✅ Booking Confirmed!\n\nHotel: ${this.selectedHotel()!.name}\nRoom: ${this.selectedRoom()!.type}\nTotal: ${this.formatPrice(booking.totalPrice)}\n\nConfirmation email sent to ${this.customerEmail()}`);
-            // Decrement room availability immediately in the UI
-            this.decrementRoomAvailability();
-            // Then refresh hotel list from API to ensure sync
-            this.loadHotelsFromAPI();
             this.closeBooking();
             this.bookingSuccess.set(false);
           }, 1500);
@@ -1381,6 +1607,42 @@ export class HotelsComponent implements OnInit, OnDestroy {
           this.isLoadingBooking.set(false);
         }
       });
+    }
+  }
+
+  private handleBookingCreated(responseData: any, contactless: boolean, totalPrice: number): void {
+    const bookingId = responseData?._id || responseData?.bookingId || responseData?.data?._id || null;
+
+    this.decrementRoomAvailability();
+    this.loadHotelsFromAPI();
+
+    const successMessage = contactless
+      ? `Booking confirmed for ${this.selectedHotel()!.name}. Contactless room access is being prepared in your dashboard.`
+      : `Booking confirmed for ${this.selectedHotel()!.name}. You can view the stay in your customer dashboard.`;
+    this.toastService.success(successMessage, 5000);
+
+    if (bookingId) {
+      sessionStorage.setItem('pendingHotelStay', JSON.stringify({
+        bookingId,
+        stayMenuItem: contactless ? 'smart-key' : undefined
+      }));
+
+      window.dispatchEvent(new CustomEvent('hotelBookingCreated', {
+        detail: {
+          bookingId,
+          stayMenuItem: contactless ? 'smart-key' : undefined
+        }
+      }));
+
+      window.dispatchEvent(new CustomEvent('switchTab', { detail: 'hotels' }));
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('openHotelStay', {
+          detail: {
+            bookingId,
+            stayMenuItem: contactless ? 'smart-key' : undefined
+          }
+        }));
+      }, 250);
     }
   }
 

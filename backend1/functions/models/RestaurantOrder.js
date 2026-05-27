@@ -61,9 +61,12 @@ const RestaurantOrderSchema = new Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'],
+    enum: ['pending', 'confirmed', 'preparing', 'ready', 'dispatched', 'on_the_way', 'delivered', 'cancelled'],
     default: 'pending'
   },
+  readyAt: Date,
+  dispatchedAt: Date,
+  deliveredAt: Date,
   estimatedDelivery: {
     type: Number,
     description: 'Estimated delivery time in minutes'

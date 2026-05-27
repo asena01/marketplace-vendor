@@ -58,8 +58,8 @@ export interface ApiResponse<T> {
 export class DeliveryService {
   /*private apiUrl = 'http://localhost:5001/restaurants';
   private baseApiUrl = 'http://localhost:5001'; */
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/restaurants';
-  private baseApiUrl = 'https://api-qpczzmaezq-uc.a.run.app'; 
+  private apiUrl = 'https://finsmart-track.onrender.com/restaurants';
+  private baseApiUrl = 'https://finsmart-track.onrender.com'; 
   private restaurantId: string = '';
   
   // Observable for real-time notifications

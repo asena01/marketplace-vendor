@@ -16,6 +16,7 @@ interface SmartLockDevice {
   battery?: number;
   lastActive?: Date;
   tuyaDeviceId: string;
+  ttlockDeviceId?: string;
   createdAt: Date;
   updatedAt: Date;
   unlockLogs?: Array<{
@@ -236,7 +237,11 @@ interface SmartLockAnalytics {
               </div>
               <div>
                 <p class="text-sm text-slate-600 font-medium mb-2">Tuya Device ID</p>
-                <p class="text-lg font-mono text-slate-900">{{ selectedDevice()?.tuyaDeviceId }}</p>
+                <p class="text-lg font-mono text-slate-900">{{ selectedDevice()?.tuyaDeviceId || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-sm text-slate-600 font-medium mb-2">TTLock Device ID</p>
+                <p class="text-lg font-mono text-slate-900">{{ selectedDevice()?.ttlockDeviceId || '—' }}</p>
               </div>
               <div>
                 <p class="text-sm text-slate-600 font-medium mb-2">Hotel</p>

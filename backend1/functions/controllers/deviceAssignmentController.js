@@ -160,6 +160,8 @@ export const getDeviceAssignments = async (req, res) => {
           totalDevices: devices.length,
           assignedDevices: devices.filter(d => d.room).length,
           unassignedDevices: unassignedDevices.length,
+          activeDevices: devices.filter(d => d.status === true || d.status === 'true').length,
+          inactiveDevices: devices.filter(d => d.status === false || d.status === 'false' || !d.status).length,
           totalRooms: rooms.length,
           contactlessReadyRooms: rooms.filter(r => r.contactlessReady === true).length,
           monitoredOnlyRooms: rooms.filter(r => r.accessMode === 'door_sensor').length

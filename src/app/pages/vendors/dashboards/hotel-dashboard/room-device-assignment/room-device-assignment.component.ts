@@ -335,108 +335,20 @@ export class RoomDeviceAssignmentComponent implements OnInit {
   }
 
   loadData(): void {
-    // Simulated data
-    this.rooms.set([
-      {
-        _id: 'room_1',
-        roomNumber: '101',
-        roomType: 'single',
-        floor: 1,
-        capacity: 1,
-        status: 'available',
-        assignedDevices: []
+    this.hotelService.getRoomSecurityOverview().subscribe({
+      next: (response) => {
+        if (response.status === 'success' && response.data) {
+          this.rooms.set(response.data.rooms as any[]);
+          this.devices.set(response.data.allDevices as any[]);
+          this.filteredRooms.set(response.data.rooms as any[]);
+          console.log('✅ Room-Device assignment data loaded');
+        }
       },
-      {
-        _id: 'room_2',
-        roomNumber: '102',
-        roomType: 'double',
-        floor: 1,
-        capacity: 2,
-        status: 'available',
-        assignedDevices: []
-      },
-      {
-        _id: 'room_3',
-        roomNumber: '201',
-        roomType: 'suite',
-        floor: 2,
-        capacity: 4,
-        status: 'available',
-        assignedDevices: []
-      },
-      {
-        _id: 'room_4',
-        roomNumber: '202',
-        roomType: 'double',
-        floor: 2,
-        capacity: 2,
-        status: 'occupied',
-        assignedDevices: []
-      },
-      {
-        _id: 'room_5',
-        roomNumber: '301',
-        roomType: 'deluxe',
-        floor: 3,
-        capacity: 2,
-        status: 'available',
-        assignedDevices: []
+      error: (error) => {
+        console.error('❌ Error loading data:', error);
+        this.errorMessage.set('Failed to load assignment data');
       }
-    ]);
-
-    this.devices.set([
-      {
-        _id: 'device_1',
-        deviceId: 'lock_room_101',
-        deviceType: 'smart_lock',
-        status: true,
-        battery: 85,
-        tuyaDeviceId: 'tuya_1',
-        room: 'room_1'
-      },
-      {
-        _id: 'device_2',
-        deviceId: 'motion_sensor_101',
-        deviceType: 'motion_sensor',
-        status: true,
-        battery: 92,
-        room: 'room_1'
-      },
-      {
-        _id: 'device_3',
-        deviceId: 'lock_room_102',
-        deviceType: 'smart_lock',
-        status: true,
-        battery: 78,
-        room: 'room_2'
-      },
-      {
-        _id: 'device_4',
-        deviceId: 'thermostat_201',
-        deviceType: 'thermostat',
-        status: true,
-        battery: 45,
-        room: 'room_3'
-      },
-      {
-        _id: 'device_5',
-        deviceId: 'light_sensor_001',
-        deviceType: 'light',
-        status: false,
-        battery: 12,
-        room: undefined // Unassigned
-      },
-      {
-        _id: 'device_6',
-        deviceId: 'speaker_001',
-        deviceType: 'speaker',
-        status: true,
-        battery: undefined,
-        room: undefined // Unassigned
-      }
-    ]);
-
-    this.filteredRooms.set(this.rooms());
+    });
   }
 
   filterRooms(): void {
@@ -462,19 +374,19 @@ export class RoomDeviceAssignmentComponent implements OnInit {
   }
 
   getRoomDevices(roomId: string): Device[] {
-    return this.devices().filter(d => d.room === roomId);
+    return this.devices().filter(d => (d.room === roomId || (d as any).roomId === roomId));
   }
 
   getUnassignedDevices(): Device[] {
-    return this.devices().filter(d => !d.room);
+    return this.devices().filter(d => !d.room && !(d as any).roomId);
   }
 
   getAssignedDevicesCount(): number {
-    return this.devices().filter(d => d.room).length;
+    return this.devices().filter(d => d.room || (d as any).roomId).length;
   }
 
   getUnassignedDevicesCount(): number {
-    return this.devices().filter(d => !d.room).length;
+    return this.devices().filter(d => !d.room && !(d as any).roomId).length;
   }
 
   getDeviceTypeLabel(type: string): string {
@@ -499,41 +411,42 @@ export class RoomDeviceAssignmentComponent implements OnInit {
 
     this.isAssigning.set(true);
 
-    setTimeout(() => {
-      const device = this.devices().find(d => d._id === deviceId);
-      const room = this.rooms().find(r => r._id === roomId);
-
-      if (device && room) {
-        device.room = roomId;
-        device.roomNumber = parseInt(room.roomNumber);
-
-        if (!room.assignedDevices) room.assignedDevices = [];
-        room.assignedDevices.push(device);
-
-        this.deviceAssignments[roomId] = '';
-        this.successMessage.set(`✓ ${device.deviceId} assigned to Room ${room.roomNumber}`);
-        setTimeout(() => this.successMessage.set(''), 3000);
+    this.hotelService.assignDeviceToRoom(deviceId, roomId).subscribe({
+      next: (response) => {
+        if (response.status === 'success') {
+          this.successMessage.set(`✓ Device assigned successfully`);
+          this.loadData();
+          this.deviceAssignments[roomId] = '';
+          setTimeout(() => this.successMessage.set(''), 3000);
+        } else {
+          this.errorMessage.set(response.message || 'Failed to assign device');
+        }
+        this.isAssigning.set(false);
+      },
+      error: (error) => {
+        console.error('❌ Error assigning device:', error);
+        this.errorMessage.set('Failed to assign device');
+        this.isAssigning.set(false);
       }
-
-      this.isAssigning.set(false);
-    }, 1000);
+    });
   }
 
   unassignDevice(deviceId: string, roomId: string): void {
-    const device = this.devices().find(d => d._id === deviceId);
-    const room = this.rooms().find(r => r._id === roomId);
-
-    if (device && room) {
-      device.room = undefined;
-      device.roomNumber = undefined;
-
-      if (room.assignedDevices) {
-        room.assignedDevices = room.assignedDevices.filter(d => d._id !== deviceId);
+    this.hotelService.unassignDeviceFromRoom(deviceId).subscribe({
+      next: (response) => {
+        if (response.status === 'success') {
+          this.successMessage.set(`✓ Device unassigned successfully`);
+          this.loadData();
+          setTimeout(() => this.successMessage.set(''), 3000);
+        } else {
+          this.errorMessage.set(response.message || 'Failed to unassign device');
+        }
+      },
+      error: (error) => {
+        console.error('❌ Error unassigning device:', error);
+        this.errorMessage.set('Failed to unassign device');
       }
-
-      this.successMessage.set(`✓ ${device.deviceId} unassigned from Room ${room.roomNumber}`);
-      setTimeout(() => this.successMessage.set(''), 3000);
-    }
+    });
   }
 
   quickAssignToNextRoom(deviceId: string): void {

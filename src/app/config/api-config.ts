@@ -31,16 +31,16 @@ export class ApiConfigService {
     const hostname = window.location.hostname;
 
     // Development environment (localhost)
-    if (hostname === 'localhost' || hostname === 'https://api-qpczzmaezq-uc.a.run.app') {
+    if (hostname === 'localhost' || hostname === 'https://finsmart-track.onrender.com') {
       return {
-        apiBaseUrl: 'https://api-qpczzmaezq-uc.a.run.app',
+        apiBaseUrl: 'https://finsmart-track.onrender.com',
         uploadBaseUrl: 'http://127.0.0.1:5001/uploads',
         environment: 'development'
       };
     }
 
     // Production environment
-    const productionDomain = 'https://api-qpczzmaezq-uc.a.run.app';
+    const productionDomain = 'https://finsmart-track.onrender.com';
     return {
       apiBaseUrl: productionDomain,
       uploadBaseUrl: `${productionDomain}/uploads`,

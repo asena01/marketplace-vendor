@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterModule } from '@angular/router';
 import { CustomerService } from '../../../services/customer.service';
 import { TrackingService } from '../../../services/tracking.service';
 import { OrderTrackingComponent } from '../order-tracking/order-tracking.component';
@@ -31,15 +32,26 @@ interface ShoppingOrder {
   estimatedDelivery?: Date;
 }
 
+import { CustomerDashboardService } from '../../../services/customer-dashboard.service';
+
 @Component({
   selector: 'app-customer-shopping',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, RouterModule],
   template: `
     <div class="space-y-10">
       @if (viewMode() === 'list') {
         <!-- Enhanced Summary Section -->
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex flex-col gap-3 group hover:shadow-md transition-all cursor-pointer" routerLink="/shopping">
+            <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+              <mat-icon class="text-xl">add_shopping_cart</mat-icon>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">New Order</p>
+              <p class="text-xs font-black text-blue-600 leading-none mt-1">Visit Shop</p>
+            </div>
+          </div>
           <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex flex-col gap-3 group hover:shadow-md transition-all">
             <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <mat-icon class="text-xl">shopping_bag</mat-icon>
@@ -593,9 +605,13 @@ export class CustomerShoppingComponent implements OnInit {
   showSupportModal = signal(false);
   selectedOrder = signal<ShoppingOrder | null>(null);
 
-  constructor(private customerService: CustomerService) {}
+  constructor(
+    private customerService: CustomerService,
+    private dashboardService: CustomerDashboardService
+  ) {}
 
   ngOnInit(): void {
+    this.dashboardService.pageTitle.set('Shopping');
     this.loadShoppingOrders();
   }
 

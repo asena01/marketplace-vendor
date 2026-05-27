@@ -35,7 +35,7 @@ export interface Order {
   shippingCost: number;
   discount?: number;
   total: number;
-  status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+  status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'dispatched' | 'delivered' | 'cancelled' | 'returned';
   paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
   paymentMethod: string;
   transactionId?: string;
@@ -46,6 +46,9 @@ export interface Order {
   vendorId?: string;
   createdAt?: string;
   updatedAt?: string;
+  readyAt?: string;
+  dispatchedAt?: string;
+  deliveredAt?: string;
   estimatedDelivery?: string;
   carrier?: string;
   actualDelivery?: Date | string;
@@ -70,7 +73,7 @@ export interface OrderResponse {
 })
 export class OrderService {
   //private apiUrl = 'http://localhost:5001/orders';
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/orders';
+  private apiUrl = 'https://finsmart-track.onrender.com/orders';
   constructor(private http: HttpClient) {}
 
   /**

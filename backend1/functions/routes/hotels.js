@@ -8,6 +8,11 @@ import { syncExpiredBookings } from '../controllers/bookingsController.js';
 import {
   getDeviceStatus,
   getDeviceLogs,
+  getDeviceBellStream,
+  getDeviceRemoteUnlockRequestStatus,
+  remoteUnlockDevice,
+  approveDeviceRemoteUnlock,
+  rejectDeviceRemoteUnlock,
   getDeviceShadowProperties
 } from '../controllers/deviceController.js';
 import { buildIncomeReportData } from '../controllers/revenueController.js';
@@ -254,6 +259,7 @@ router.get('/public/search', async (req, res) => {
             price: room.discountedPrice || room.pricePerNight,
             originalPrice: room.pricePerNight,
             maxGuests: room.capacity,
+            status: room.status,
             amenities: room.amenities || [],
             rating: 4.0,
             reviews: 0,
@@ -623,6 +629,26 @@ router.get('/:hotelId/devices/:deviceId/status', getDeviceStatus);
 // Get device logs for a specific hotel
 // GET /hotels/:hotelId/devices/:deviceId/logs?start_time=xxx&end_time=xxx&codes=xxx
 router.get('/:hotelId/devices/:deviceId/logs', getDeviceLogs);
+
+// Stream doorbell events for a specific hotel lock
+// GET /hotels/:hotelId/devices/:deviceId/bell-stream
+router.get('/:hotelId/devices/:deviceId/bell-stream', getDeviceBellStream);
+
+// Get remote unlock request status for a specific hotel lock
+// GET /hotels/:hotelId/devices/:deviceId/remote-unlock/request-status
+router.get('/:hotelId/devices/:deviceId/remote-unlock/request-status', getDeviceRemoteUnlockRequestStatus);
+
+// Approve a pending remote unlock request
+// POST /hotels/:hotelId/devices/:deviceId/remote-unlock/approve
+router.post('/:hotelId/devices/:deviceId/remote-unlock/approve', approveDeviceRemoteUnlock);
+
+// Explicit remote unlock action
+// POST /hotels/:hotelId/devices/:deviceId/remote-unlock
+router.post('/:hotelId/devices/:deviceId/remote-unlock', remoteUnlockDevice);
+
+// Reject a pending remote unlock request
+// POST /hotels/:hotelId/devices/:deviceId/remote-unlock/reject
+router.post('/:hotelId/devices/:deviceId/remote-unlock/reject', rejectDeviceRemoteUnlock);
 
 // Get device shadow properties for a specific hotel
 // GET /hotels/:hotelId/devices/:deviceId/shadow

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,6 +7,7 @@ import { DeliveryService } from '../../../../../services/delivery.service';
 import { NotificationService } from '../../../../../services/notification.service';
 import { RestaurantService } from '../../../../../services/restaurant.service';
 import { CustomerService } from '../../../../../services/customer.service';
+import { TrackingRealtimeService } from '../../../../../services/tracking-realtime.service';
 
 interface OrderItem {
   itemName: string;
@@ -23,10 +24,13 @@ interface Order {
   tableNumber?: string;
   items: OrderItem[];
   totalAmount: number;
-  status: 'pending' | 'preparing' | 'ready' | 'served' | 'completed' | 'cancelled';
+  status: 'pending' | 'preparing' | 'ready' | 'dispatched' | 'on_the_way' | 'delivered' | 'served' | 'completed' | 'cancelled';
   orderType: 'dine-in' | 'takeout' | 'delivery';
   notes?: string;
   createdAt?: string;
+  readyAt?: string;
+  dispatchedAt?: string;
+  deliveredAt?: string;
   completedAt?: string;
 }
 
@@ -194,7 +198,8 @@ interface VendorChat {
                           'bg-blue-100 text-blue-700': order.status === 'pending',
                           'bg-orange-100 text-orange-700': order.status === 'preparing',
                           'bg-yellow-100 text-yellow-700': order.status === 'ready',
-                          'bg-emerald-100 text-emerald-700': order.status === 'served' || order.status === 'completed',
+                          'bg-purple-100 text-purple-700': order.status === 'dispatched',
+                          'bg-emerald-100 text-emerald-700': order.status === 'served' || order.status === 'completed' || order.status === 'delivered',
                           'bg-red-100 text-red-700': order.status === 'cancelled'
                         }"
                         class="px-3 py-1 rounded-full text-xs font-medium"
@@ -203,27 +208,42 @@ interface VendorChat {
                       </span>
                     </td>
                     <td class="px-6 py-4 space-x-2 flex items-center gap-2">
+                      <!-- Quick Status Actions -->
+                      @if (order.status === 'pending') {
+                        <button (click)="updateOrderStatus(order, 'preparing')" class="text-orange-600 bg-orange-50 px-2 py-1 rounded text-[10px] font-black uppercase tracking-wider hover:bg-orange-100 transition">Start Prep</button>
+                      } @else if (order.status === 'preparing') {
+                        <button (click)="updateOrderStatus(order, 'ready')" class="text-yellow-600 bg-yellow-50 px-2 py-1 rounded text-[10px] font-black uppercase tracking-wider hover:bg-yellow-100 transition">Mark Ready</button>
+                      } @else if (order.status === 'ready') {
+                        <button (click)="updateOrderStatus(order, 'dispatched')" class="text-purple-600 bg-purple-50 px-2 py-1 rounded text-[10px] font-black uppercase tracking-wider hover:bg-purple-100 transition">Dispatch</button>
+                      } @else if (order.status === 'dispatched') {
+                        <button (click)="updateOrderStatus(order, 'delivered')" class="text-emerald-600 bg-emerald-50 px-2 py-1 rounded text-[10px] font-black uppercase tracking-wider hover:bg-emerald-100 transition">Delivered</button>
+                      }
+
                       <button
                         (click)="editOrder(order)"
                         class="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1"
+                        title="Edit Order"
                       >
                         <mat-icon class="text-sm">edit</mat-icon>
                       </button>
                       <button
                         (click)="openStatusMenu(order)"
                         class="text-orange-600 hover:text-orange-700 font-medium text-sm flex items-center gap-1"
+                        title="Change Status"
                       >
                         <mat-icon class="text-sm">update</mat-icon>
                       </button>
                       <button
                         (click)="openOrderChat(order)"
                         class="text-green-600 hover:text-green-700 font-medium text-sm flex items-center gap-1"
+                        title="Chat"
                       >
                         <mat-icon class="text-sm">chat</mat-icon>
                       </button>
                       <button
                         (click)="deleteOrder(order._id)"
                         class="text-red-600 hover:text-red-700 font-medium text-sm flex items-center gap-1"
+                        title="Delete"
                       >
                         <mat-icon class="text-sm">delete</mat-icon>
                       </button>
@@ -447,7 +467,7 @@ interface VendorChat {
             </div>
 
             <div class="space-y-3">
-              @for (status of ['pending', 'preparing', 'ready', 'served', 'completed', 'cancelled']; track status) {
+              @for (status of ['pending', 'preparing', 'ready', 'dispatched', 'delivered', 'cancelled']; track status) {
                 <button
                   (click)="updateOrderStatus(selectedOrder()!, status)"
                   [disabled]="isUpdatingStatus() || selectedOrder()?.status === status"
@@ -455,13 +475,14 @@ interface VendorChat {
                     'bg-blue-100 text-blue-700': status === 'pending',
                     'bg-orange-100 text-orange-700': status === 'preparing',
                     'bg-yellow-100 text-yellow-700': status === 'ready',
-                    'bg-green-100 text-green-700': status === 'served' || status === 'completed',
+                    'bg-purple-100 text-purple-700': status === 'dispatched',
+                    'bg-green-100 text-green-700': status === 'delivered',
                     'bg-red-100 text-red-700': status === 'cancelled',
                     'opacity-50 cursor-not-allowed': selectedOrder()?.status === status
                   }"
                   class="w-full px-4 py-3 rounded-lg font-medium transition"
                 >
-                  {{ status | titlecase }}
+                  {{ status === 'dispatched' ? 'Dispatch Order' : (status | titlecase) }}
                 </button>
               }
             </div>
@@ -546,7 +567,7 @@ interface VendorChat {
     </div>
   `
 })
-export class RestaurantOrdersComponent implements OnInit {
+export class RestaurantOrdersComponent implements OnInit, OnDestroy {
   orders = signal<Order[]>([]);
   filteredOrders = signal<Order[]>([]);
   showOrderModal = signal(false);
@@ -559,6 +580,7 @@ export class RestaurantOrdersComponent implements OnInit {
   isLoading = signal(false);
 
   restaurantId = signal<string>('');
+  private trackingSubscription?: () => void;
 
   // Delivery service signals
   integratedDeliveryServices = signal<any[]>([]);
@@ -602,7 +624,8 @@ export class RestaurantOrdersComponent implements OnInit {
     private deliveryService: DeliveryService,
     private notificationService: NotificationService,
     private restaurantService: RestaurantService,
-    private customerService: CustomerService
+    private customerService: CustomerService,
+    private trackingService: TrackingRealtimeService
   ) {}
 
   ngOnInit() {
@@ -621,9 +644,36 @@ export class RestaurantOrdersComponent implements OnInit {
     if (id) {
       this.restaurantId.set(id);
       this.loadOrders();
+      this.setupRealtimeTracking();
     } else {
       this.errorMessage.set('Restaurant ID not found. Please log in again.');
     }
+  }
+
+  ngOnDestroy() {
+    if (this.trackingSubscription) {
+      this.trackingSubscription();
+    }
+  }
+
+  setupRealtimeTracking() {
+    const id = this.restaurantId();
+    if (!id) return;
+
+    console.log('📡 Setting up real-time tracking for vendor:', id);
+    this.trackingSubscription = this.trackingService.connectVendor(id, (event) => {
+      console.log('🔄 Order update received (Vendor):', event);
+      this.orders.update(orders => 
+        orders.map(o => o._id === event.orderId ? { 
+          ...o, 
+          status: event.status as any,
+          readyAt: event.readyAt || o.readyAt,
+          dispatchedAt: event.dispatchedAt || o.dispatchedAt,
+          deliveredAt: event.deliveredAt || o.deliveredAt
+        } : o)
+      );
+      this.filterOrders();
+    });
   }
 
   loadOrders() {
@@ -884,7 +934,7 @@ export class RestaurantOrdersComponent implements OnInit {
   }
 
   getAvailableStatuses(): string[] {
-    return ['pending', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'];
+    return ['pending', 'preparing', 'ready', 'dispatched', 'delivered', 'cancelled'];
   }
 
   openStatusMenu(order: Order): void {

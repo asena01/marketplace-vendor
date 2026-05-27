@@ -5,11 +5,15 @@ import { tap, catchError, map } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { apiConfig } from '../config/api-config';
 
-// ⚠️ REPLACED: Firebase Cloud Functions endpoint with local backend API
-// OLD: 'https://us-central1-uni-backend01.cloudfunctions.net/api'
-// Local development backend for now
-//const API_URL = apiConfig.getApiBaseUrl();
-const API_URL = 'http://localhost:5001';
+const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+const isLocalNetworkHost = hostname === 'localhost' || hostname === '127.0.0.1' || /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
+/*const API_URL = isLocalNetworkHost
+  ? `${typeof window !== 'undefined' ? window.location.protocol : 'http:'}//${hostname}:5001`
+  : apiConfig.getApiBaseUrl();*/
+
+//const API_URL = 'http://localhost:5001';
+const API_URL = 'https://finsmart-track.onrender.com';
+
 interface ApiResponse<T> {
   status: string;
   message?: string;
@@ -44,6 +48,8 @@ export interface RoomSecuritySummary {
   totalDevices: number;
   assignedDevices: number;
   unassignedDevices: number;
+  activeDevices: number;
+  inactiveDevices: number;
   totalRooms: number;
   contactlessReadyRooms: number;
   monitoredOnlyRooms: number;
@@ -62,6 +68,8 @@ export interface HotelSecurityDevice {
   roomNumber?: string;
   roomType?: string;
   assignmentState: 'assigned' | 'unassigned';
+  tuyaDeviceId?: string;
+  ttlockDeviceId?: string;
 }
 
 export interface HotelSecurityRoom {
@@ -78,15 +86,62 @@ export interface HotelSecurityRoom {
 
 export interface SmartAccessGrantRecord {
   _id: string;
+  createdAt?: string;
+  updatedAt?: string;
   room?: { _id?: string; roomNumber?: string; accessMode?: string };
-  device?: { _id?: string; deviceId?: string; deviceType?: string };
+  device?: { _id?: string; deviceId?: string; tuyaDeviceId?: string; ttlockDeviceId?: string; deviceType?: string };
   subjectStaff?: { _id?: string; name?: string; email?: string; position?: string; department?: string };
   grantType?: string;
   accessCode?: string;
   validFrom?: string;
   validUntil?: string;
   status?: 'active' | 'revoked' | 'expired';
-  metadata?: { notes?: string };
+  metadata?: {
+    notes?: string;
+    timeZone?: string;
+    tuyaIdentity?: {
+      tuyaUserId?: string | null;
+      unlockSn?: number | string | null;
+      unlockType?: string | null;
+      pendingPasswordId?: number | string | null;
+      syncState?: string | null;
+      lastSyncedAt?: string | Date | null;
+    };
+    ttlockIdentity?: {
+      ttlockUserId?: string | null;
+      unlockSn?: number | string | null;
+      unlockType?: string | null;
+      pendingPasswordId?: number | string | null;
+      syncState?: string | null;
+      lastSyncedAt?: string | Date | null;
+    };
+    tuyaPasswordId?: number | string | null;
+    tuyaPasswordStatus?: {
+      id?: number | string;
+      phase?: number | null;
+      delivery_status?: number | null;
+      effective_time?: number | null;
+      invalid_time?: number | null;
+    } | null;
+    tuyaPasswordStatusSettled?: boolean;
+    tuyaPasswordStatusAttempts?: number;
+  };
+}
+
+export interface RoomTuyaPasswordRecord {
+  passwordId: string;
+  name?: string;
+  phase?: number | null;
+  effectiveTime?: number | null;
+  invalidTime?: number | null;
+  timeZone?: string | null;
+  provisioningMethod?: string | null;
+  localGrantId?: string | null;
+  localGrantStatus?: string | null;
+  localAccessCode?: string | null;
+  localSubjectName?: string | null;
+  orphaned?: boolean;
+  raw?: any;
 }
 
 export interface BookingSmartLockAccessData {
@@ -104,6 +159,8 @@ export interface BookingSmartLockAccessData {
     qrCode?: string;
     expiresAt?: string;
     enabled?: boolean;
+    mobileUnlockSupported?: boolean;
+    mobileUnlockMessage?: string;
     unlockAttempts?: Array<{
       timestamp: string;
       success: boolean;
@@ -111,6 +168,29 @@ export interface BookingSmartLockAccessData {
       error?: string;
     }>;
   } | null;
+}
+
+export interface IdentityVerificationSessionData {
+  _id?: string;
+  bookingReference?: string;
+  status?: string;
+  fallbackRequired?: boolean;
+  failureReason?: string;
+  qrSession?: {
+    token?: string;
+    url?: string;
+    expiresAt?: string;
+    completedAt?: string;
+  };
+  checks?: {
+    ocr?: any;
+    faceMatch?: any;
+    liveness?: any;
+  };
+  extractedIdentity?: {
+    fullName?: string;
+    dateOfBirth?: string;
+  };
 }
 
 export interface StaffKeyAccessWorkspaceData {
@@ -123,7 +203,7 @@ export interface StaffKeyAccessWorkspaceData {
   providedIn: 'root'
 })
 export class HotelService {
-  private hotelId = '69d0eca53b2942a9fc4c58e2'; // Default Hotel ID from user specified seed
+  public hotelId = '69d0eca53b2942a9fc4c58e2'; // Default Hotel ID from user specified seed
   private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {
@@ -250,6 +330,8 @@ export class HotelService {
       totalDevices: 0,
       assignedDevices: 0,
       unassignedDevices: 0,
+      activeDevices: 0,
+      inactiveDevices: 0,
       totalRooms: 0,
       contactlessReadyRooms: 0,
       monitoredOnlyRooms: 0
@@ -261,6 +343,8 @@ export class HotelService {
       totalDevices: Number(summary?.totalDevices) || 0,
       assignedDevices: Number(summary?.assignedDevices) || 0,
       unassignedDevices: Number(summary?.unassignedDevices) || 0,
+      activeDevices: Number(summary?.activeDevices) || 0,
+      inactiveDevices: Number(summary?.inactiveDevices) || 0,
       totalRooms: Number(summary?.totalRooms) || 0,
       contactlessReadyRooms: Number(summary?.contactlessReadyRooms) || 0,
       monitoredOnlyRooms: Number(summary?.monitoredOnlyRooms) || 0
@@ -1508,6 +1592,53 @@ export class HotelService {
     );
   }
 
+  getDeviceRemoteUnlockRequestStatus(deviceId: string): Observable<ApiResponse<any>> {
+    return this.http.get<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/devices/${deviceId}/remote-unlock/request-status`
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to fetch remote unlock request status:', error);
+        return of({ status: 'error', data: null, message: error?.error?.message || error.message });
+      })
+    );
+  }
+
+  approveDeviceRemoteUnlock(deviceId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/devices/${deviceId}/remote-unlock/approve`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to approve remote unlock request:', error);
+        return of({ status: 'error', data: error?.error?.data || null, message: error?.error?.message || error.message });
+      })
+    );
+  }
+
+  remoteUnlockDevice(deviceId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/devices/${deviceId}/remote-unlock`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to remotely unlock device:', error);
+        return of({ status: 'error', data: error?.error?.data || null, message: error?.error?.message || error.message });
+      })
+    );
+  }
+
+  rejectDeviceRemoteUnlock(deviceId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/devices/${deviceId}/remote-unlock/reject`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to reject remote unlock request:', error);
+        return of({ status: 'error', data: error?.error?.data || null, message: error?.error?.message || error.message });
+      })
+    );
+  }
+
   /**
    * Get device shadow properties from Tuya
    * Returns detailed device properties and configuration
@@ -1521,6 +1652,44 @@ export class HotelService {
       }),
       catchError((error) => {
         console.error('❌ Failed to fetch device shadow properties:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  /**
+   * Assign a device to a room
+   * POST /hotels/:hotelId/device-assignments/:deviceId/assign/:roomId
+   */
+  assignDeviceToRoom(deviceId: string, roomId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/device-assignments/${deviceId}/assign/${roomId}`,
+      {}
+    ).pipe(
+      tap((data) => {
+        console.log('✅ Device assigned to room:', data.data);
+      }),
+      catchError((error) => {
+        console.error('❌ Failed to assign device:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  /**
+   * Unassign a device from a room
+   * POST /hotels/:hotelId/device-assignments/:deviceId/unassign
+   */
+  unassignDeviceFromRoom(deviceId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/device-assignments/${deviceId}/unassign`,
+      {}
+    ).pipe(
+      tap((data) => {
+        console.log('✅ Device unassigned from room:', data.data);
+      }),
+      catchError((error) => {
+        console.error('❌ Failed to unassign device:', error);
         return of({ status: 'error', data: null, message: error.message });
       })
     );
@@ -1558,14 +1727,18 @@ export class HotelService {
   createSmartLockAccess(bookingId: string): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(
       `${API_URL}/smart-lock/create-access/${bookingId}`,
-      { hotelId: this.hotelId }
+      { hotelId: this.hotelId, setupDevice: true }
     ).pipe(
       tap((data) => {
         console.log('✅ Smart lock access created:', data.data);
       }),
       catchError((error) => {
         console.error('❌ Failed to create smart lock access:', error);
-        return of({ status: 'error', data: null, message: error.message });
+        return of({
+          status: error?.error?.status || 'error',
+          data: error?.error?.data || null,
+          message: error?.error?.error || error?.error?.message || error.message
+        });
       })
     );
   }
@@ -1583,7 +1756,11 @@ export class HotelService {
       }),
       catchError((error) => {
         console.error('❌ Failed to unlock room:', error);
-        return of({ status: 'error', data: null, message: error.message });
+        return of({
+          status: 'error',
+          data: error?.error?.data || null,
+          message: error?.error?.message || error.message
+        });
       })
     );
   }
@@ -1709,6 +1886,7 @@ export class HotelService {
     roomId: string;
     validFrom: string;
     validUntil: string;
+    timeZone?: string;
     notes?: string;
   }): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(
@@ -1732,6 +1910,75 @@ export class HotelService {
     ).pipe(
       catchError((error) => {
         console.error('❌ Failed to revoke smart access grant:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  refreshSmartAccessGrantStatus(grantId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/smart-access/${grantId}/status-refresh`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to refresh smart access grant status:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  syncRoomLockPasswords(roomId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/smart-access/rooms/${roomId}/sync-passwords`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to sync room lock passwords:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  allocateSmartAccessGrantPassword(grantId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/smart-access/${grantId}/allocate-password`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to allocate smart access grant password:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  getRoomTuyaPasswords(roomId: string): Observable<ApiResponse<{
+    room: { _id: string; roomNumber: string };
+    device: { _id?: string; deviceId?: string; tuyaDeviceId?: string };
+    records: RoomTuyaPasswordRecord[];
+    hiddenInactiveCount?: number;
+  }>> {
+    return this.http.get<ApiResponse<{
+      room: { _id: string; roomNumber: string };
+      device: { _id?: string; deviceId?: string; tuyaDeviceId?: string };
+      records: RoomTuyaPasswordRecord[];
+      hiddenInactiveCount?: number;
+    }>>(
+      `${API_URL}/hotels/${this.hotelId}/smart-access/rooms/${roomId}/tuya-passwords`
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to fetch room Tuya passwords:', error);
+        return of({ status: 'error', data: null as any, message: error.message });
+      })
+    );
+  }
+
+  deleteRoomTuyaPassword(roomId: string, passwordId: string, provisioningMethod?: string | null): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/smart-access/rooms/${roomId}/tuya-passwords/${passwordId}/delete`,
+      { provisioningMethod: provisioningMethod || null }
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to delete room Tuya password:', error);
         return of({ status: 'error', data: null, message: error.message });
       })
     );
@@ -1904,6 +2151,102 @@ export class HotelService {
       }),
       catchError((error) => {
         console.error('❌ Failed to create booking with auto-confirmation:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  getIdentityVerificationSession(bookingId: string, token?: string, force = false): Observable<ApiResponse<any>> {
+    let params = new HttpParams().set('t', Date.now().toString());
+    if (token) {
+      params = params.set('token', token);
+    }
+    if (force) {
+      params = params.set('force', 'true');
+    }
+
+    return this.http.get<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity`,
+      { params }
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to fetch identity verification session:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  getIdentityVerificationStreamUrl(bookingId: string, token?: string): string {
+    const url = new URL(`${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity/stream`);
+    if (token) {
+      url.searchParams.set('token', token);
+    }
+    return url.toString();
+  }
+
+  createIdentityVerificationSession(bookingId: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity/session`,
+      {}
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to create identity verification session:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  createDiditSession(bookingId: string, callbackUrl?: string): Observable<ApiResponse<{ sessionId: string, url: string }>> {
+    return this.http.post<ApiResponse<{ sessionId: string, url: string }>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity/didit-session`,
+      { callbackUrl }
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to create Didit session:', error);
+        return of({ status: 'error', data: { sessionId: '', url: '' }, message: error.message });
+      })
+    );
+  }
+
+  submitIdentityVerification(bookingId: string, identityVerification: any, source: 'web' | 'mobile' = 'web', token?: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity/submit`,
+      {
+        source,
+        token,
+        identity: identityVerification
+      }
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to submit identity verification:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  cleanupIdentityVerification(bookingId: string): Observable<ApiResponse<any>> {
+    return this.http.delete<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity`
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to clean up identity verification:', error);
+        return of({ status: 'error', data: null, message: error.message });
+      })
+    );
+  }
+
+  reviewGuestIdentity(bookingId: string, decision: 'approved' | 'rejected', note?: string): Observable<ApiResponse<any>> {
+    const payload = {
+      decision,
+      note,
+      reviewedBy: this.authService.currentUser()?._id
+    };
+    return this.http.put<ApiResponse<any>>(
+      `${API_URL}/hotels/${this.hotelId}/bookings/${bookingId}/identity/review`,
+      payload
+    ).pipe(
+      catchError((error) => {
+        console.error('❌ Failed to review guest identity:', error);
         return of({ status: 'error', data: null, message: error.message });
       })
     );

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
@@ -8,8 +8,11 @@ import { ChatRealtimeService, ChatRealtimeEvent } from '../../../services/chat-r
 import { ToastService } from '../../../services/toast.service';
 import { AuthService } from '../../../services/auth.service';
 import { BrowserNotificationService } from '../../../services/browser-notification.service';
+import { SmartLockBellRealtimeEvent, SmartLockBellRealtimeService } from '../../../services/smart-lock-bell-realtime.service';
+import { CustomerDashboardService } from '../../../services/customer-dashboard.service';
+import { CustomerSidenavItem } from '../../../layout/customer-sidenav/customer-sidenav.component';
 
-interface HotelBooking {
+export interface HotelBooking {
   _id: string;
   hotelId?: string;
   hotel?: any;
@@ -75,9 +78,9 @@ interface VendorChat {
   updatedAt: string;
 }
 
-type HotelStayServiceCategory = 'service' | 'massage' | 'spa' | 'gym' | 'shuttle';
+type HotelStayServiceCategory = 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'laundry';
 
-type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'orders' | 'chat' | 'call' | 'review' | 'checkout' | 'smart-key';
+export type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'laundry' | 'orders' | 'chat' | 'call' | 'review' | 'checkout' | 'smart-key';
 
 @Component({
   selector: 'app-customer-hotel-bookings',
@@ -317,89 +320,7 @@ type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym'
         @let stay = selectedBooking();
         <div class="space-y-8">
           <div class="bg-white rounded-[28px] shadow-xl overflow-hidden border border-slate-100">
-            <div class="flex flex-col lg:flex-row min-h-[620px]">
-              <aside class="lg:w-80 bg-slate-900 text-white p-6 space-y-6">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-black">Stay Menu</h3>
-                <button (click)="viewMode.set('list')" class="bg-white/10 hover:bg-white/20 rounded-lg p-2 transition">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-
-              <div class="bg-white/10 rounded-2xl p-4 space-y-2 text-sm">
-                <div class="flex justify-between gap-3">
-                  <span class="text-slate-300">Booking #</span>
-                  <span class="font-bold">#{{ stay!._id.slice(-8) }}</span>
-                </div>
-                <div class="flex justify-between gap-3">
-                  <span class="text-slate-300">Room</span>
-                  <span class="font-bold">{{ getRoomLabel(stay!) }}</span>
-                </div>
-                <div class="flex justify-between gap-3">
-                  <span class="text-slate-300">Guests</span>
-                  <span class="font-bold">{{ stay!.guestCount || 1 }}</span>
-                </div>
-                <div class="flex justify-between gap-3">
-                  <span class="text-slate-300">Status</span>
-                  <span class="font-bold">{{ getStatusBadge(stay!.status) }}</span>
-                </div>
-              </div>
-
-              <nav class="space-y-2">
-                <button (click)="setStayMenuItem('service')" [disabled]="isClosedStay(stay!) || !hasAmenity(stay!, ['service', 'room service', 'concierge', 'laundry'])" [ngClass]="getStayMenuButtonClass('service', isClosedStay(stay!) || !hasAmenity(stay!, ['service', 'room service', 'concierge', 'laundry']))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">support_agent</mat-icon>
-                  Hotel Services
-                </button>
-                <button (click)="setStayMenuItem('restaurant')" [disabled]="isClosedStay(stay!)" [ngClass]="getStayMenuButtonClass('restaurant', isClosedStay(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">restaurant</mat-icon>
-                  Restaurant
-                </button>
-                <button (click)="setStayMenuItem('bar')" [disabled]="isClosedStay(stay!)" [ngClass]="getStayMenuButtonClass('bar', isClosedStay(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">local_bar</mat-icon>
-                  Bar
-                </button>
-                <button (click)="setStayMenuItem('spa')" [disabled]="isClosedStay(stay!) || !hasAmenity(stay!, ['massage', 'spa'])" [ngClass]="getStayMenuButtonClass('spa', isClosedStay(stay!) || !hasAmenity(stay!, ['massage', 'spa']))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">spa</mat-icon>
-                  Massage / Spa
-                </button>
-                <button (click)="setStayMenuItem('gym')" [disabled]="isClosedStay(stay!) || !hasAmenity(stay!, ['gym', 'fitness'])" [ngClass]="getStayMenuButtonClass('gym', isClosedStay(stay!) || !hasAmenity(stay!, ['gym', 'fitness']))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">fitness_center</mat-icon>
-                  Gym
-                </button>
-                <button (click)="setStayMenuItem('shuttle')" [disabled]="isClosedStay(stay!) || !hasAmenity(stay!, ['shuttle', 'airport', 'transfer'])" [ngClass]="getStayMenuButtonClass('shuttle', isClosedStay(stay!) || !hasAmenity(stay!, ['shuttle', 'airport', 'transfer']))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">airport_shuttle</mat-icon>
-                  Airport Shuttle
-                </button>
-                <button (click)="setStayMenuItem('orders')" [disabled]="isClosedStay(stay!)" [ngClass]="getStayMenuButtonClass('orders', isClosedStay(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">receipt_long</mat-icon>
-                  Track Orders
-                </button>
-                <button (click)="setStayMenuItem('chat')" [disabled]="isClosedStay(stay!)" [ngClass]="getStayMenuButtonClass('chat', isClosedStay(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-between text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <span class="inline-flex items-center gap-2">
-                    <mat-icon class="text-base">chat</mat-icon>
-                    Chat Front Desk
-                  </span>
-                  @if ((hotelChat()?.unreadForCustomer || 0) > 0) {
-                    <span class="rounded-full bg-red-500 px-2 py-1 text-[10px] font-black text-white">{{ hotelChat()?.unreadForCustomer }}</span>
-                  }
-                </button>
-                <button (click)="setStayMenuItem('call')" [disabled]="isClosedStay(stay!)" [ngClass]="getStayMenuButtonClass('call', isClosedStay(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">phone</mat-icon>
-                  Call Hotel
-                </button>
-                @if (canReviewBooking(stay!)) {
-                  <button (click)="setStayMenuItem('review')" [ngClass]="getStayMenuButtonClass('review')" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2">
-                    <mat-icon class="text-base">star_rate</mat-icon>
-                    Review Stay
-                  </button>
-                }
-                <button (click)="setStayMenuItem('smart-key')" [disabled]="isClosedStay(stay!) || !canUseSmartKey(stay!)" [ngClass]="getStayMenuButtonClass('smart-key', isClosedStay(stay!) || !canUseSmartKey(stay!))" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold transition !justify-start text-left !inline-flex items-center gap-2 disabled:cursor-not-allowed">
-                  <mat-icon class="text-base">vpn_key</mat-icon>
-                  Smart Key
-                </button>
-              </nav>
-              </aside>
-
+            <div class="flex flex-col min-h-[620px]">
               <div class="flex-1 p-6 md:p-8">
                 <div class="mb-6">
                   <p class="text-xs uppercase tracking-widest text-slate-400 font-black">{{ getRoomLabel(stay!) }}</p>
@@ -438,13 +359,48 @@ type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym'
                     } @else if (smartKeyData()?.smartLockAccess?.enabled) {
                       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                          <p class="text-xs uppercase tracking-wide text-slate-500">Access Token</p>
-                          <p class="mt-3 break-all rounded-xl bg-slate-50 px-4 py-3 font-mono text-sm text-slate-900">{{ smartKeyData()?.smartLockAccess?.accessToken }}</p>
+                          <p class="text-xs uppercase tracking-wide text-slate-500">Door PIN</p>
+                          <p class="mt-3 rounded-xl bg-amber-50 px-4 py-4 text-center font-mono text-3xl font-black tracking-[0.2em] text-amber-700">{{ smartKeyData()?.smartLockAccess?.backupPin }}</p>
+                          <p class="mt-3 text-xs text-slate-500">Enter this 10-digit code directly on the lock keypad.</p>
                         </div>
-                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                          <p class="text-xs uppercase tracking-wide text-slate-500">Backup PIN</p>
-                          <p class="mt-3 rounded-xl bg-amber-50 px-4 py-4 text-center font-mono text-3xl font-black tracking-[0.35em] text-amber-700">{{ smartKeyData()?.smartLockAccess?.backupPin }}</p>
-                        </div>
+                        @if (canShowCustomerRemoteUnlock()) {
+                          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <p class="text-xs uppercase tracking-wide text-slate-500">Unlock Door</p>
+                            <p class="mt-3 text-sm text-slate-600">
+                              Use this to send a direct unlock command to the door after ringing the bell.
+                            </p>
+                            <button
+                              type="button"
+                              (click)="requestCustomerRemoteUnlock()"
+                              [disabled]="smartKeyRemoteUnlocking() || smartKeyBellCount() < 1"
+                              class="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {{ smartKeyRemoteUnlocking() ? 'Unlocking...' : 'Unlock Door' }}
+                            </button>
+                            <p class="mt-3 text-xs text-slate-500">
+                              Ring the bell first. Door unlock stays available only briefly after a fresh bell ring.
+                            </p>
+                            <p class="mt-1 text-xs text-slate-500">
+                              Bell count: {{ smartKeyBellCount() }}/1
+                            </p>
+                          </div>
+                        } @else if (smartKeyData()?.smartLockAccess?.mobileUnlockSupported) {
+                          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+                            <p class="text-xs uppercase tracking-wide text-slate-500">Unlock Door</p>
+                            <p class="mt-3 text-sm font-semibold text-slate-900">Available only during your stay</p>
+                            <p class="mt-2 text-sm text-slate-600">
+                              Door unlock is hidden until check-in starts and disappears again after checkout.
+                            </p>
+                          </div>
+                        } @else {
+                          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+                            <p class="text-xs uppercase tracking-wide text-slate-500">Phone Unlock</p>
+                            <p class="mt-3 text-sm font-semibold text-slate-900">Not supported on this lock</p>
+                            <p class="mt-2 text-sm text-slate-600">
+                              {{ smartKeyData()?.smartLockAccess?.mobileUnlockMessage || 'Use the 10-digit door PIN on the keypad for this room.' }}
+                            </p>
+                          </div>
+                        }
                       </div>
 
                       <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -462,12 +418,6 @@ type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym'
                         </div>
                       </div>
 
-                      @if (smartKeyData()?.smartLockAccess?.qrCode) {
-                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                          <p class="text-xs uppercase tracking-wide text-slate-500">Unlock QR</p>
-                          <img [src]="smartKeyData()?.smartLockAccess?.qrCode" alt="Smart key QR code" class="mt-4 h-40 w-40 rounded-2xl border border-slate-200 object-contain" />
-                        </div>
-                      }
                     } @else {
                       <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
                         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
@@ -868,7 +818,7 @@ type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym'
                                     <p class="text-sm text-slate-500 mt-1">{{ service.description }}</p>
                                   </div>
                                   <div class="text-right shrink-0">
-                                    <p class="text-lg font-black text-slate-900">₦{{ service.price.toLocaleString() }}</p>
+                                    <p class="text-2xl font-black text-orange-600">₦{{ service.price.toLocaleString() }}</p>
                                     <p class="text-[10px] uppercase tracking-widest text-slate-400">{{ service.pricingType || 'per-request' }}</p>
                                   </div>
                                 </div>
@@ -1749,7 +1699,15 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   smartKeyData = signal<SmartKeyStayData | null>(null);
   smartKeyLoading = signal(false);
   smartKeyError = signal('');
+  smartKeyProvisioning = signal(false);
+  smartKeyRemoteUnlocking = signal(false);
+  smartKeyBellCount = signal(0);
+  private smartKeyBellDisconnect: (() => void) | null = null;
+  private smartKeyBellDeviceId: string | null = null;
   private chatStreamDisconnect: (() => void) | null = null;
+  private handleHotelBookingCreated = (): void => {
+    this.loadBookings();
+  };
 
   activeBookings = computed(() =>
     this.bookings().filter((booking) => this.isActiveBooking(booking))
@@ -1821,13 +1779,54 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     private customerService: CustomerService,
     private hotelService: HotelService,
     private chatRealtimeService: ChatRealtimeService,
+    private smartLockBellRealtimeService: SmartLockBellRealtimeService,
     private toastService: ToastService,
     private authService: AuthService,
-    private browserNotificationService: BrowserNotificationService
-  ) {}
+    private browserNotificationService: BrowserNotificationService,
+    private dashboardService: CustomerDashboardService
+  ) {
+    // Manage contextual sidenav based on view mode and active stay
+    effect(() => {
+      const mode = this.viewMode();
+      const selected = this.selectedBooking();
+      const activeFromService = this.dashboardService.activeBooking();
+      const activeMenuItem = this.activeStayMenuItem();
+      
+      // Target booking is either the selected one or the auto-detected active one
+      const targetBooking = (mode === 'stay-menu' && selected) ? selected : activeFromService;
+      
+      if (targetBooking) {
+        // Sync with service
+        this.dashboardService.activeBooking.set(targetBooking);
+        this.dashboardService.isStayMenuMode.set(mode === 'stay-menu');
+        this.dashboardService.activeStayMenuItem.set(activeMenuItem);
+      } else {
+        this.dashboardService.activeBooking.set(null);
+        this.dashboardService.isStayMenuMode.set(false);
+      }
+    });
+  }
+
+  private stayMenuActionSub?: any;
 
   ngOnInit(): void {
+    this.dashboardService.pageTitle.set('My Stays');
+    
+    // Subscribe to sidebar actions
+    this.stayMenuActionSub = this.dashboardService.stayMenuAction.subscribe((payload) => {
+      console.log('📬 Stay menu action received:', payload);
+      const booking = this.bookings().find(b => b._id === payload.bookingId) || this.selectedBooking();
+      
+      if (payload.action === 'back-to-list') {
+        this.viewMode.set('list');
+        this.selectedBooking.set(null);
+      } else if (booking) {
+        this.openStayMenuPage(booking, payload.action as StayMenuItem);
+      }
+    });
+
     window.addEventListener('openHotelStay', this.handleOpenHotelStay as EventListener);
+    window.addEventListener('hotelBookingCreated', this.handleHotelBookingCreated as EventListener);
     this.browserNotificationService.requestPermission();
     this.startClock();
     this.connectChatStream();
@@ -1837,9 +1836,12 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     window.removeEventListener('openHotelStay', this.handleOpenHotelStay as EventListener);
+    window.removeEventListener('hotelBookingCreated', this.handleHotelBookingCreated as EventListener);
     if (this.clockInterval) {
       clearInterval(this.clockInterval);
     }
+    this.stayMenuActionSub?.unsubscribe();
+    this.stopSmartKeyBellSubscription();
     this.chatStreamDisconnect?.();
   }
 
@@ -2067,6 +2069,8 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     this.activeStayMenuItem.set(initialItem);
     this.smartKeyData.set(null);
     this.smartKeyError.set('');
+    this.smartKeyBellCount.set(0);
+    this.stopSmartKeyBellSubscription();
     this.roomServiceCategory.set('Food');
     this.currentPage.set(1);
     this.viewMode.set('stay-menu');
@@ -2085,14 +2089,19 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   setStayMenuItem(item: StayMenuItem): void {
     this.activeStayMenuItem.set(item);
     this.currentPage.set(1);
+    if (item !== 'smart-key') {
+      this.stopSmartKeyBellSubscription();
+      this.smartKeyBellCount.set(0);
+    }
+    const booking = this.selectedBooking();
     if (item === 'restaurant') {
       this.roomServiceCategory.set('Food');
     } else if (item === 'bar') {
       this.roomServiceCategory.set('Beverage');
-    } else if (item === 'chat' && this.selectedBooking()) {
-      this.ensureHotelChat(this.selectedBooking()!);
-    } else if (item === 'smart-key' && this.selectedBooking()) {
-      this.loadSmartKeyAccess(this.selectedBooking()!);
+    } else if (item === 'chat' && booking) {
+      this.ensureHotelChat(booking);
+    } else if (item === 'smart-key' && booking) {
+      this.loadSmartKeyAccess(booking);
     }
   }
 
@@ -2178,27 +2187,108 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   }
 
   canUseSmartKey(booking: HotelBooking): boolean {
-    return ['confirmed', 'checked-in', 'pending'].includes(booking.status);
+    if (this.isClosedStay(booking)) {
+      return false;
+    }
+
+    const activeSmartKey = this.smartKeyData()?.bookingId === booking._id && this.smartKeyData()?.smartLockAccess?.enabled;
+    const room = booking.room;
+
+    if (!room) {
+      return true;
+    }
+
+    const explicitlyNonContactless =
+      room.contactlessReady === false
+      && !room.smartLockDevice
+      && room.accessMode !== 'smart_lock';
+
+    return !explicitlyNonContactless
+      || activeSmartKey
+      || !!room.smartLockDevice
+      || room.contactlessReady === true;
   }
 
   private loadSmartKeyAccess(booking: HotelBooking): void {
     this.smartKeyLoading.set(true);
     this.smartKeyError.set('');
+    this.smartKeyBellCount.set(0);
+    this.stopSmartKeyBellSubscription();
 
     this.hotelService.getBookingSmartLockAccess(booking._id).subscribe({
       next: (response: any) => {
-        this.smartKeyLoading.set(false);
         if (response.status === 'success' && response.data) {
+          if (this.shouldAttemptSmartKeyProvision(booking, response.data)) {
+            this.provisionMissingSmartKey(booking);
+            return;
+          }
+          this.smartKeyLoading.set(false);
           this.smartKeyData.set(response.data);
+          this.syncSmartKeyBellSubscription();
           return;
         }
+        this.smartKeyLoading.set(false);
         this.smartKeyData.set(null);
+        this.stopSmartKeyBellSubscription();
         this.smartKeyError.set(response.message || 'Unable to load smart key details.');
       },
       error: (error: any) => {
         this.smartKeyLoading.set(false);
         this.smartKeyData.set(null);
+        this.stopSmartKeyBellSubscription();
         this.smartKeyError.set(error?.error?.message || 'Unable to load smart key details.');
+      }
+    });
+  }
+
+  private shouldAttemptSmartKeyProvision(booking: HotelBooking, data: SmartKeyStayData | null | undefined): boolean {
+    return !this.smartKeyProvisioning()
+      && !!data
+      && data.contactlessCheckInEnabled === true
+      && ['confirmed', 'checked-in'].includes(booking.status)
+      && !data.smartLockAccess?.enabled;
+  }
+
+  private provisionMissingSmartKey(booking: HotelBooking): void {
+    this.smartKeyProvisioning.set(true);
+    this.hotelService.createSmartLockAccess(booking._id).subscribe({
+      next: (response: any) => {
+        this.smartKeyProvisioning.set(false);
+        if (response?.status === 'success') {
+          this.hotelService.getBookingSmartLockAccess(booking._id).subscribe({
+            next: (refreshResponse: any) => {
+              this.smartKeyLoading.set(false);
+              if (refreshResponse?.status === 'success' && refreshResponse?.data) {
+                this.smartKeyData.set(refreshResponse.data);
+                this.smartKeyError.set('');
+                this.syncSmartKeyBellSubscription();
+                return;
+              }
+              this.smartKeyData.set(null);
+              this.stopSmartKeyBellSubscription();
+              this.smartKeyError.set(refreshResponse?.message || 'Smart key is not active yet for this stay.');
+            },
+            error: (refreshError: any) => {
+              this.smartKeyLoading.set(false);
+              this.smartKeyData.set(null);
+              this.stopSmartKeyBellSubscription();
+              this.smartKeyError.set(refreshError?.error?.message || 'Unable to refresh smart key details.');
+            }
+          });
+          return;
+        }
+
+        this.smartKeyLoading.set(false);
+        this.smartKeyData.set(null);
+        this.stopSmartKeyBellSubscription();
+        this.smartKeyError.set(response?.message || 'Smart key is not active yet for this stay.');
+      },
+      error: (error: any) => {
+        this.smartKeyProvisioning.set(false);
+        this.smartKeyLoading.set(false);
+        this.smartKeyData.set(null);
+        this.stopSmartKeyBellSubscription();
+        this.smartKeyError.set(error?.error?.error || error?.error?.message || 'Unable to provision smart key for this stay.');
       }
     });
   }
@@ -2206,6 +2296,109 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   formatDateTimeShort(value?: string | null): string {
     if (!value) return 'N/A';
     return new Date(value).toLocaleString();
+  }
+
+  canShowCustomerRemoteUnlock(): boolean {
+    if (!this.smartKeyData()?.smartLockAccess?.mobileUnlockSupported) {
+      return false;
+    }
+
+    const booking = this.selectedBooking();
+    if (!booking || !['confirmed', 'checked-in'].includes(booking.status)) {
+      return false;
+    }
+
+    const checkInValue = this.smartKeyData()?.checkInDate || booking.checkIn;
+    const checkOutValue = this.smartKeyData()?.checkOutDate || booking.checkOut;
+    const checkInTime = checkInValue ? new Date(checkInValue).getTime() : NaN;
+    const checkOutTime = checkOutValue ? new Date(checkOutValue).getTime() : NaN;
+
+    if (!Number.isFinite(checkInTime) || !Number.isFinite(checkOutTime)) {
+      return false;
+    }
+
+    const now = Date.now();
+    return now >= checkInTime && now <= checkOutTime;
+  }
+
+  private syncSmartKeyBellSubscription(): void {
+    const deviceId = this.getSmartKeyDeviceId();
+    const canSubscribe =
+      this.activeStayMenuItem() === 'smart-key'
+      && this.smartKeyData()?.smartLockAccess?.enabled
+      && this.canShowCustomerRemoteUnlock()
+      && !!deviceId;
+
+    if (!canSubscribe || !deviceId) {
+      this.stopSmartKeyBellSubscription();
+      this.smartKeyBellCount.set(0);
+      return;
+    }
+
+    if (this.smartKeyBellDisconnect && this.smartKeyBellDeviceId === deviceId) {
+      return;
+    }
+
+    this.stopSmartKeyBellSubscription();
+
+    this.smartKeyBellDisconnect = this.smartLockBellRealtimeService.subscribe(
+      deviceId,
+      (event: SmartLockBellRealtimeEvent) => {
+        this.smartKeyBellCount.set(Number(event?.bellCount || 0));
+      }
+    );
+    this.smartKeyBellDeviceId = deviceId;
+  }
+
+  private getSmartKeyDeviceId(): string | null {
+    return this.smartKeyData()?.room?.smartLockDevice?.ttlockDeviceId
+      || this.smartKeyData()?.room?.smartLockDevice?.tuyaDeviceId
+      || this.smartKeyData()?.room?.smartLockDevice?.deviceId
+      || this.selectedBooking()?.room?.smartLockDevice?.ttlockDeviceId
+      || this.selectedBooking()?.room?.smartLockDevice?.tuyaDeviceId
+      || this.selectedBooking()?.room?.smartLockDevice?.deviceId
+      || null;
+  }
+
+  private stopSmartKeyBellSubscription(): void {
+    this.smartKeyBellDisconnect?.();
+    this.smartKeyBellDisconnect = null;
+    this.smartKeyBellDeviceId = null;
+  }
+
+  getSmartUnlockUrl(): string {
+    const accessToken = this.smartKeyData()?.smartLockAccess?.accessToken;
+    return accessToken ? `/unlock?token=${encodeURIComponent(accessToken)}` : '/unlock';
+  }
+
+  requestCustomerRemoteUnlock(): void {
+    const accessToken = this.smartKeyData()?.smartLockAccess?.accessToken;
+    if (!accessToken) {
+      this.smartKeyError.set('No active smart key token is available for remote unlock.');
+      return;
+    }
+    if (this.smartKeyBellCount() < 1) {
+      this.smartKeyError.set('Ring the bell before using remote unlock.');
+      return;
+    }
+
+    this.smartKeyRemoteUnlocking.set(true);
+    this.smartKeyError.set('');
+    this.hotelService.unlockRoom(accessToken).subscribe({
+      next: (response: any) => {
+        this.smartKeyRemoteUnlocking.set(false);
+        if (response?.status === 'success') {
+          this.toastService.success(response?.message || 'Remote unlock sent successfully.');
+          return;
+        }
+
+        this.smartKeyError.set(response?.message || 'Failed to remotely unlock this room.');
+      },
+      error: (error: any) => {
+        this.smartKeyRemoteUnlocking.set(false);
+        this.smartKeyError.set(error?.error?.message || 'Failed to remotely unlock this room.');
+      }
+    });
   }
 
   sendHotelChatMessage(): void {
@@ -2369,6 +2562,7 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     this.submitHotelReview();
   }
 
+
   hasAmenity(booking: HotelBooking, keywords: string[]): boolean {
     const categoryMap: Record<string, HotelStayServiceCategory> = {
       service: 'service',
@@ -2453,6 +2647,11 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
 
     if (this.bookingDetailsData()?._id === updatedBooking._id) {
       this.bookingDetailsData.set(updatedBooking);
+    }
+    
+    // Update global active booking if it matches
+    if (this.dashboardService.activeBooking()?._id === updatedBooking._id) {
+      this.dashboardService.activeBooking.set(updatedBooking);
     }
   }
 
@@ -2822,8 +3021,8 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     return classes[status] || 'inline-flex px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-semibold';
   }
 
-  isHotelServiceCategory(item: StayMenuItem): item is HotelStayServiceCategory {
-    return ['service', 'laundry', 'massage', 'spa', 'gym', 'shuttle'].includes(item);
+  isHotelServiceCategory(item: string): item is HotelStayServiceCategory {
+    return ['service', 'laundry', 'massage', 'spa', 'gym', 'shuttle'].includes(item as any);
   }
 
   getHotelServiceCategoryMeta(item: StayMenuItem): { title: string; shortLabel: string; description: string; buttonClass: string } {
@@ -2857,6 +3056,12 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
         title: 'Airport Shuttle',
         description: 'Request pickup, drop-off, and transfer services configured by the hotel.',
         buttonClass: 'bg-cyan-600 hover:bg-cyan-700'
+      },
+      laundry: {
+        title: 'Concierge & House Services',
+        shortLabel: 'Concierge',
+        description: 'Request concierge help, laundry, porter support, wake-up calls, and other in-house guest services.',
+        buttonClass: 'bg-blue-600 hover:bg-blue-700'
       }
     };
 

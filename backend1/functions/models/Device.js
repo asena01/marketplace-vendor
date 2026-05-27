@@ -33,6 +33,8 @@ const DeviceSchema = new Schema({
   signalStrength: Number,
   tuyaDeviceId: String,
   tuyaProductId: String,
+  ttlockDeviceId: String,
+  ttlockProductId: String,
   metadata: Schema.Types.Mixed,
   isActive: {
     type: Boolean,

@@ -151,8 +151,8 @@ interface LinkedTask {
                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
                           <option value="">Assign service task</option>
-                          @for (staff of assignableServiceStaff(request.category); track staff._id) {
-                            <option [value]="staff._id">{{ staff.name }} · {{ formatTaskLabel(staff.position) }}</option>
+                          @for (staff of assignableServiceStaff(request.category); track staff?._id || $index) {
+                            <option [value]="staff?._id">{{ staff?.name }} · {{ formatTaskLabel(staff?.position || 'Staff') }}</option>
                           }
                         </select>
                         @if (linkedTask(request)) {
@@ -639,7 +639,9 @@ export class HotelServicesComponent implements OnInit {
         icon: '🧺',
         availability: 'Available daily',
         duration: 'Same day when available',
-        requiresScheduling: false
+        requiresScheduling: false,
+        description: 'Professional laundry service for your clothes.',
+        serviceDetails: 'Standard items: Pants, Shirts, Shorts. Please specify items in the request notes.'
       },
       massage: {
         icon: '💆',
@@ -678,6 +680,8 @@ export class HotelServicesComponent implements OnInit {
       icon: this.shouldReplaceField(this.formData.icon, ['✨', '🧺', '💆', '🧖', '🏋️', '🚐']) ? nextDefaults.icon || this.formData.icon : this.formData.icon,
       availability: this.shouldReplaceField(this.formData.availability, ['Available daily', 'By appointment', 'Open daily', 'Pre-scheduled daily']) ? nextDefaults.availability || this.formData.availability : this.formData.availability,
       duration: this.shouldReplaceField(this.formData.duration, ['On request', 'Same day when available', '60 min', '90 min', 'Day access', 'Based on transfer window']) ? nextDefaults.duration || this.formData.duration : this.formData.duration,
+      description: !this.formData.description ? nextDefaults.description || '' : this.formData.description,
+      serviceDetails: !this.formData.serviceDetails ? nextDefaults.serviceDetails || '' : this.formData.serviceDetails,
       requiresScheduling: nextDefaults.requiresScheduling ?? this.formData.requiresScheduling
     };
   }
@@ -804,6 +808,7 @@ export class HotelServicesComponent implements OnInit {
 
   assignableServiceStaff(category?: HotelServiceCategory): StaffOption[] {
     return this.serviceStaff().filter((staff) => {
+      if (!staff) return false;
       const position = staff.position || '';
       const department = staff.department || '';
 

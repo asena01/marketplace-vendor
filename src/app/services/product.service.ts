@@ -149,7 +149,7 @@ export class ProductService {
   // OLD: 'https://us-central1-uni-backend01.cloudfunctions.net/api/products'
   // NEW: Local Node.js/Express backend
   //private apiUrl = 'http://localhost:5001/products';
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/products';
+  private apiUrl = 'https://finsmart-track.onrender.com/products';
   constructor(private http: HttpClient) {}
 
   // Get all products with optional filters

@@ -1,7 +1,9 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HotelService } from '../../../../../services/hotel.service';
+import { TrackingRealtimeService } from '../../../../../services/tracking-realtime.service';
+import { ToastService } from '../../../../../services/toast.service';
 
 interface FoodOrder {
   _id?: string;
@@ -14,6 +16,11 @@ interface FoodOrder {
   category: string;
   assignedStaff?: string;
   orderTime: string;
+  estimatedDeliveryTime?: string;
+  preparationTime?: number;
+  readyAt?: string;
+  dispatchedAt?: string;
+  deliveredAt?: string;
   prepStartTime?: string;
   prepEndTime?: string;
   deliveryStartTime?: string;
@@ -172,6 +179,7 @@ interface LinkedTask {
               <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Status</th>
               <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Task Assignment</th>
               <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Amount</th>
+              <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Deadline</th>
               <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Time</th>
               <th class="px-6 py-3 text-left text-sm font-semibold text-slate-900">Actions</th>
             </tr>
@@ -179,7 +187,7 @@ interface LinkedTask {
           <tbody class="divide-y divide-slate-200">
             @if (filteredOrders().length === 0) {
               <tr>
-                <td colspan="9" class="px-6 py-8 text-center text-slate-500">
+                <td colspan="10" class="px-6 py-8 text-center text-slate-500">
                   <p class="font-medium">No food orders found</p>
                   <p class="text-sm mt-1">Orders will appear here when guests place food service requests</p>
                 </td>
@@ -213,8 +221,8 @@ interface LinkedTask {
                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value="">Assign delivery</option>
-                        @for (staff of assignableStaff(); track staff._id) {
-                          <option [value]="staff._id">{{ staff.name }} · {{ formatRole(staff.position) }}</option>
+                        @for (staff of assignableStaff(); track staff?._id || $index) {
+                          <option [value]="staff?._id">{{ staff?.name }} · {{ formatRole(staff?.position || 'Staff') }}</option>
                         }
                       </select>
                       @if (linkedTask(order)) {
@@ -231,6 +239,11 @@ interface LinkedTask {
                     </div>
                   </td>
                   <td class="px-6 py-4 text-sm font-semibold text-slate-900">₦{{ order.totalPrice | number }}</td>
+                  <td class="px-6 py-4 text-sm">
+                    <span [class]="getRemainingTimeColor(order)">
+                      {{ getRemainingTime(order) || 'Ready' }}
+                    </span>
+                  </td>
                   <td class="px-6 py-4 text-sm text-slate-600">{{ formatTime(order.orderTime) }}</td>
                   <td class="px-6 py-4 text-sm space-x-2">
                     <button
@@ -365,7 +378,7 @@ interface LinkedTask {
   `,
   styles: []
 })
-export class HotelFoodOrdersComponent implements OnInit {
+export class HotelFoodOrdersComponent implements OnInit, OnDestroy {
   private readonly fetchLimit = 500;
   isLoading = signal(false);
   errorMessage = signal('');
@@ -381,13 +394,97 @@ export class HotelFoodOrdersComponent implements OnInit {
   linkedTasks = signal<LinkedTask[]>([]);
   currentPage = 1;
   readonly itemsPerPage = 10;
+  private trackingSubscription?: () => void;
+  currentTime = signal<number>(Date.now());
+  private timerInterval?: any;
 
-  constructor(private hotelService: HotelService) {}
+  constructor(
+    private hotelService: HotelService,
+    private trackingService: TrackingRealtimeService,
+    private toastService: ToastService
+  ) {}
 
   ngOnInit(): void {
     this.loadFoodOrders();
     this.loadAssignableStaff();
     this.loadLinkedTasks();
+    this.setupRealtimeTracking();
+    this.startTimer();
+  }
+
+  ngOnDestroy(): void {
+    if (this.trackingSubscription) {
+      this.trackingSubscription();
+    }
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+    }
+  }
+
+  startTimer(): void {
+    this.timerInterval = setInterval(() => {
+      this.currentTime.set(Date.now());
+    }, 1000);
+  }
+
+  getRemainingTime(order: FoodOrder): string {
+    if (order.status === 'delivered' || order.status === 'cancelled') return '';
+    
+    const targetTime = order.estimatedDeliveryTime ? new Date(order.estimatedDeliveryTime).getTime() : 0;
+    if (!targetTime) return '';
+
+    const diff = targetTime - this.currentTime();
+    if (diff <= 0) return 'OVERDUE';
+
+    const minutes = Math.floor(diff / 60000);
+    const seconds = Math.floor((diff % 60000) / 1000);
+    return `${minutes}m ${seconds}s`;
+  }
+
+  getRemainingTimeColor(order: FoodOrder): string {
+    const targetTime = order.estimatedDeliveryTime ? new Date(order.estimatedDeliveryTime).getTime() : 0;
+    if (!targetTime) return 'text-slate-600';
+
+    const diff = targetTime - this.currentTime();
+    if (diff <= 0) return 'text-red-600 font-black animate-pulse';
+    if (diff < 300000) return 'text-orange-500 font-bold'; // 5 minutes
+    return 'text-emerald-600 font-bold';
+  }
+
+  setupRealtimeTracking(): void {
+    const hotelId = this.hotelService.hotelId;
+    if (!hotelId) return;
+
+    console.log('📡 Setting up real-time tracking for hotel:', hotelId);
+    this.trackingSubscription = this.trackingService.connectVendor(hotelId, (event) => {
+      console.log('🔄 Order update received (Hotel):', event);
+      
+      // Check if we already have this order
+      const existingOrder = this.foodOrders().find(o => o._id === event.orderId);
+      
+      if (existingOrder) {
+        // Update existing order
+        const updatedOrders = this.foodOrders().map(o => 
+          o._id === event.orderId ? { 
+            ...o, 
+            status: event.status as any,
+            readyAt: event.readyAt || (o as any).readyAt,
+            dispatchedAt: event.dispatchedAt || (o as any).dispatchedAt,
+            deliveredAt: event.deliveredAt || (o as any).deliveredAt
+          } : o
+        );
+        this.foodOrders.set(updatedOrders);
+        this.filterOrders();
+        
+        if (event.event === 'order-updated') {
+          this.toastService.info(`Order #${event.orderId.slice(-8)} status updated to ${event.status}`);
+        }
+      } else {
+        // It's a new order or we don't have it in the current list, refresh to be sure
+        this.loadFoodOrders();
+        this.toastService.success(`New order received!`);
+      }
+    });
   }
 
   loadFoodOrders(): void {
@@ -541,10 +638,11 @@ export class HotelFoodOrdersComponent implements OnInit {
   }
 
   assignableStaff(): StaffOption[] {
-    return this.deliveryStaff().filter((staff) =>
-      ['waiter', 'chef', 'bellboy', 'manager'].includes(staff.position) ||
-      ['restaurant', 'kitchen'].includes(staff.department || '')
-    );
+    return this.deliveryStaff().filter((staff) => {
+      if (!staff) return false;
+      return ['waiter', 'chef', 'bellboy', 'manager'].includes(staff.position || '') ||
+             ['restaurant', 'kitchen'].includes(staff.department || '');
+    });
   }
 
   assignOrderTask(order: FoodOrder, staffId: string): void {

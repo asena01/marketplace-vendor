@@ -17,8 +17,8 @@ export class AdminService {
   // OLD: 'https://us-central1-uni-backend01.cloudfunctions.net/api/admin'
   // NEW: Local Node.js/Express backend 'https://api-qpczzmaezq-uc.a.run.app'
   //private apiUrl = 'http://localhost:5001/admin';
-  private apiUrl = 'http://localhost:5001/admin';
-  //private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/admin';
+  //private apiUrl = 'http://localhost:5001/admin';
+  private apiUrl = 'https://finsmart-track.onrender.com/admin';
   private apiBaseUrl = this.apiUrl.replace(/\/admin$/, '');
 
   constructor(private http: HttpClient) {}
@@ -224,16 +224,28 @@ export class AdminService {
   // ANALYTICS
   // ============================================
 
-  getStats(): Observable<ApiResponse<any>> {
+  getStats(startDate?: string, endDate?: string): Observable<ApiResponse<any>> {
+    let url = `${this.apiUrl}/analytics/stats`;
+    const params = [];
+    if (startDate) params.push(`startDate=${startDate}`);
+    if (endDate) params.push(`endDate=${endDate}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+
     return this.http.get<ApiResponse<any>>(
-      `${this.apiUrl}/analytics/stats`,
+      url,
       { headers: this.getAdminHeaders() }
     );
   }
 
-  getRevenueByType(): Observable<ApiResponse<any[]>> {
+  getRevenueByType(startDate?: string, endDate?: string): Observable<ApiResponse<any[]>> {
+    let url = `${this.apiUrl}/analytics/revenue-by-type`;
+    const params = [];
+    if (startDate) params.push(`startDate=${startDate}`);
+    if (endDate) params.push(`endDate=${endDate}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+
     return this.http.get<ApiResponse<any[]>>(
-      `${this.apiUrl}/analytics/revenue-by-type`,
+      url,
       { headers: this.getAdminHeaders() }
     );
   }

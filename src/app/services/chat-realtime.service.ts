@@ -120,7 +120,7 @@ export class ChatRealtimeService {
   private shouldUseSocketIo(): boolean {
     try {
       const parsed = new URL(this.apiBaseUrl);
-      return parsed.hostname === 'https://api-qpczzmaezq-uc.a.run.app/customers' || parsed.hostname === 'https://api-qpczzmaezq-uc.a.run.app';
+      return parsed.hostname === 'https://finsmart-track.onrender.com/customers' || parsed.hostname === 'https://api-qpczzmaezq-uc.a.run.app';
     } catch {
       return false;
     }
@@ -130,7 +130,7 @@ export class ChatRealtimeService {
     try {
       return apiConfig.getApiBaseUrl().replace(/\/$/, '');
     } catch {
-      return 'https://api-qpczzmaezq-uc.a.run.app/customers';
+      return 'https://finsmart-track.onrender.com/customers';
     }
   }
 
@@ -139,7 +139,7 @@ export class ChatRealtimeService {
       const parsed = new URL(this.apiBaseUrl);
       return `${parsed.protocol}//${parsed.host}`;
     } catch {
-      return 'https://api-qpczzmaezq-uc.a.run.app/customers';
+      return 'https://finsmart-track.onrender.com/customers';
     }
   }
 }

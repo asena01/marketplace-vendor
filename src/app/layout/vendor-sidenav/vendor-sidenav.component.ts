@@ -40,44 +40,46 @@ interface SidenavItem {
       <!-- Navigation Items -->
       <nav class="flex-1 p-4">
         <div class="space-y-2">
-          @for (item of sidenavItems; track item.label) {
-            @if (item.children && item.children.length > 0) {
+          @for (item of sidenavItems; track item?.label || $index) {
+            @if (item && item.children && item.children.length > 0) {
               <!-- Collapsible Menu Item -->
               <div>
                 <button
                   (click)="toggleCollapse(item)"
                   class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 transition-all duration-200 text-slate-300 hover:text-white font-medium"
                 >
-                  <mat-icon class="text-lg">{{ getIconNameForLabel(item.label) }}</mat-icon>
-                  <span class="flex-1 text-left">{{ item.label }}</span>
-                  <mat-icon class="text-lg transition-transform" [style.transform]="!item.collapsed ? 'rotate(180deg)' : ''">
+                  <mat-icon class="text-lg">{{ getIconNameForLabel(item?.label || '') }}</mat-icon>
+                  <span class="flex-1 text-left">{{ item?.label }}</span>
+                  <mat-icon class="text-lg transition-transform" [style.transform]="!item?.collapsed ? 'rotate(180deg)' : ''">
                     expand_more
                   </mat-icon>
                 </button>
 
                 <!-- Submenu Items -->
-                @if (!item.collapsed) {
+                @if (!item?.collapsed) {
                   <div class="ml-4 mt-1 space-y-1">
-                    @for (subitem of item.children; track subitem.route) {
-                      <a
-                        [routerLink]="subitem.route"
-                        routerLinkActive="active-sublink"
-                        [routerLinkActiveOptions]="{ exact: true }"
-                        class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-slate-800 transition-all duration-200 text-slate-300 hover:text-white text-sm"
-                      >
-                        <mat-icon class="text-base">{{ getIconNameForLabel(subitem.label) }}</mat-icon>
-                        <span class="flex-1">{{ subitem.label }}</span>
-                        @if (subitem.badge && subitem.badge > 0) {
-                          <span class="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
-                            {{ subitem.badge }}
-                          </span>
-                        }
-                      </a>
+                    @for (subitem of item?.children || []; track subitem?.route || $index) {
+                      @if (subitem) {
+                        <a
+                          [routerLink]="subitem.route"
+                          routerLinkActive="active-sublink"
+                          [routerLinkActiveOptions]="{ exact: true }"
+                          class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-slate-800 transition-all duration-200 text-slate-300 hover:text-white text-sm"
+                        >
+                          <mat-icon class="text-base">{{ getIconNameForLabel(subitem.label || '') }}</mat-icon>
+                          <span class="flex-1">{{ subitem.label }}</span>
+                          @if (subitem.badge && subitem.badge > 0) {
+                            <span class="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
+                              {{ subitem.badge }}
+                            </span>
+                          }
+                        </a>
+                      }
                     }
                   </div>
                 }
               </div>
-            } @else {
+            } @else if (item) {
               <!-- Regular Menu Item -->
               <a
                 [routerLink]="item.route"
@@ -86,7 +88,7 @@ interface SidenavItem {
                 class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 transition-all duration-200 relative group text-slate-300 hover:text-white"
               >
                 <!-- Material Icon -->
-                <mat-icon class="text-lg">{{ getIconNameForLabel(item.label) }}</mat-icon>
+                <mat-icon class="text-lg">{{ getIconNameForLabel(item.label || '') }}</mat-icon>
                 <span class="flex-1 font-medium">{{ item.label }}</span>
                 @if (item.badge && item.badge > 0) {
                   <span class="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
@@ -124,6 +126,9 @@ interface SidenavItem {
   styles: [`
     :host {
       display: block;
+      width: 16rem; /* 64 * 0.25rem = 16rem = w-64 */
+      flex-shrink: 0;
+      height: 100vh;
     }
 
     a.active-link {
@@ -408,6 +413,7 @@ export class VendorSidenavComponent implements OnInit {
       'Reviews': 'star',
       'Incidents': 'warning',
       'Devices': 'devices',
+      'Room-Device Assignment': 'power',
       'Guests': 'group',
       'Delivery Orders': 'local_shipping',
       'Drivers': 'person_outline',
@@ -508,8 +514,7 @@ export class VendorSidenavComponent implements OnInit {
           collapsed: true,
           children: [
             { label: 'Staff', icon: '👥', route: `${dashboardPath}/staff` },
-            { label: 'Staff Logs', icon: '📝', route: `${dashboardPath}/staff-logs` },
-            { label: 'Devices', icon: '📱', route: `${dashboardPath}/devices` }
+            { label: 'Staff Logs', icon: '📝', route: `${dashboardPath}/staff-logs` }
           ]
         },
         {
@@ -687,7 +692,7 @@ export class VendorSidenavComponent implements OnInit {
   }
 
   toggleCollapse(item: SidenavItem): void {
-    item.collapsed = !item.collapsed;
+    if (item) item.collapsed = !item.collapsed;
   }
 
   onLogout(): void {

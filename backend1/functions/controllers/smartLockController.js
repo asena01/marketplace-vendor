@@ -3,9 +3,13 @@ import Hotel from '../models/Hotel.js';
 import Room from '../models/Room.js';
 import SmartAccessGrant from '../models/SmartAccessGrant.js';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import QRCode from 'qrcode';
 import { sendSmartLockAccessEmail } from '../services/emailService.js';
-import tuyaSmartLockService from '../services/tuyaSmartLockService.js';
+import SmartLockService from '../services/smartLockService.js';
+import { buildGuestLockIdentity, buildLockIdentityReference } from '../services/smartLockIdentityService.js';
+
+const isValidBookingId = (bookingId) => mongoose.Types.ObjectId.isValid(bookingId);
 
 /**
  * Generate a unique access token for a booking
@@ -40,12 +44,18 @@ export const provisionSmartLockAccessForBooking = async ({
   sendEmail = true,
   setupDevice = false
 }) => {
+  if (!isValidBookingId(bookingId)) {
+    const error = new Error('Invalid booking ID');
+    error.statusCode = 400;
+    throw error;
+  }
+
   const booking = await Booking.findById(bookingId)
     .populate({
       path: 'room',
       populate: [
-        { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId status roomNumber name' },
-        { path: 'doorSensorDevice', select: 'deviceId tuyaDeviceId status' }
+        { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId ttlockDeviceId status roomNumber name' },
+        { path: 'doorSensorDevice', select: 'deviceId tuyaDeviceId ttlockDeviceId status' }
       ]
     })
     .populate('guest')
@@ -82,31 +92,52 @@ export const provisionSmartLockAccessForBooking = async ({
   }
 
   const accessToken = generateAccessToken(bookingId);
-  const backupPin = generateBackupPin();
+  const provisionalBackupPin = generateBackupPin();
+  const guestIdentity = buildGuestLockIdentity({ guest: booking.guest, booking });
   const smartLockDevice = booking.room.smartLockDevice;
-  const smartLockTarget = smartLockDevice?.tuyaDeviceId || smartLockDevice?.deviceId;
+  const smartLockTarget = smartLockDevice?.tuyaDeviceId || smartLockDevice?.ttlockDeviceId || smartLockDevice?.deviceId;
+  let tuyaIdentityRef = buildLockIdentityReference(guestIdentity);
   const unlockUrl = `${process.env.FRONTEND_URL || 'https://www.smarttrackbookings.live'}/unlock?token=${accessToken}`;
   const qrCode = await generateQRCode(unlockUrl);
 
+  if (smartLockTarget) {
+    try {
+      const ensuredUser = await SmartLockService.ensureDeviceUser(smartLockTarget, guestIdentity);
+      tuyaIdentityRef = buildLockIdentityReference(guestIdentity, {
+        tuyaUserId: tuyaIdentityRef.provider === 'tuya' ? ensuredUser.userId : null,
+        ttlockUserId: tuyaIdentityRef.provider === 'ttlock' ? ensuredUser.userId : null,
+        syncState: ensuredUser.created ? 'created' : 'linked',
+        lastSyncedAt: new Date()
+      });
+    } catch (identityError) {
+      console.warn('⚠️ Failed to ensure Tuya device user for guest booking:', booking.bookingNumber, identityError.message);
+      tuyaIdentityRef = buildLockIdentityReference(guestIdentity, {
+        syncState: 'error'
+      });
+    }
+  }
+
   booking.smartLockAccess = {
     accessToken,
-    backupPin,
+    backupPin: provisionalBackupPin,
     qrCode,
     expiresAt: booking.checkOutDate,
     enabled: true,
-    unlockAttempts: []
+    unlockAttempts: [],
+    tuyaIdentity: tuyaIdentityRef
   };
 
   await booking.save();
 
   let deviceSetup = false;
+  let deviceProvisionResult = null;
   if (setupDevice && smartLockTarget) {
     try {
       const expiresIn = Math.max(0, Math.floor((new Date(booking.checkOutDate).getTime() - Date.now()) / 1000));
-      await tuyaSmartLockService.addTemporaryAccess(
+      deviceProvisionResult = await SmartLockService.addTemporaryAccess(
         smartLockTarget,
         booking.guest?.name || 'Guest',
-        backupPin,
+        provisionalBackupPin,
         expiresIn
       );
       deviceSetup = true;
@@ -116,6 +147,16 @@ export const provisionSmartLockAccessForBooking = async ({
     }
   }
 
+  booking.smartLockAccess.tuyaIdentity = {
+    ...tuyaIdentityRef,
+    pendingPasswordId: deviceProvisionResult?.result?.offline_temp_password_id || deviceProvisionResult?.result?.id || null
+  };
+  if (deviceProvisionResult?.accessCode) {
+    booking.smartLockAccess.backupPin = deviceProvisionResult.accessCode;
+  }
+  await booking.save();
+
+  const guestAccessCode = deviceProvisionResult?.accessCode || provisionalBackupPin;
   await SmartAccessGrant.findOneAndUpdate(
     { booking: booking._id, subjectType: 'guest', status: 'active' },
     {
@@ -126,13 +167,17 @@ export const provisionSmartLockAccessForBooking = async ({
       subjectType: 'guest',
       subjectUser: booking.guest?._id || null,
       grantType: 'contactless-checkin',
-      accessCode: backupPin,
+      accessCode: guestAccessCode,
       accessToken,
       validFrom: booking.checkInDate,
       validUntil: booking.checkOutDate,
       status: 'active',
       metadata: {
-        roomAccessMode: booking.room.accessMode || 'smart_lock'
+        roomAccessMode: booking.room.accessMode || 'smart_lock',
+        tuyaIdentity: {
+          ...tuyaIdentityRef,
+          pendingPasswordId: deviceProvisionResult?.result?.offline_temp_password_id || deviceProvisionResult?.result?.id || null
+        }
       }
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
@@ -146,7 +191,7 @@ export const provisionSmartLockAccessForBooking = async ({
         hotelName: booking.hotel?.name || 'Our Hotel',
         roomNumber: booking.room?.roomNumber || booking.room?.number || booking.room?.name || 'TBD',
         accessToken,
-        backupPin,
+        backupPin: guestAccessCode,
         qrCodeUrl: qrCode,
         checkInDate: booking.checkInDate,
         checkOutDate: booking.checkOutDate,
@@ -162,7 +207,7 @@ export const provisionSmartLockAccessForBooking = async ({
     booking,
     data: {
       accessToken,
-      backupPin,
+      backupPin: guestAccessCode,
       qrCode,
       unlockUrl,
       expiresAt: booking.checkOutDate,
@@ -179,10 +224,16 @@ export const provisionSmartLockAccessForBooking = async ({
 };
 
 export const revokeSmartLockAccessForBooking = async (bookingId) => {
+  if (!isValidBookingId(bookingId)) {
+    const error = new Error('Invalid booking ID');
+    error.statusCode = 400;
+    throw error;
+  }
+
   const booking = await Booking.findById(bookingId)
     .populate({
       path: 'room',
-      populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId status' }
+      populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId ttlockDeviceId status' }
     });
 
   if (!booking) {
@@ -198,13 +249,13 @@ export const revokeSmartLockAccessForBooking = async (bookingId) => {
     booking: booking._id,
     subjectType: 'guest',
     status: 'active'
-  }).populate('device', 'deviceId tuyaDeviceId');
+  }).populate('device', 'deviceId tuyaDeviceId ttlockDeviceId');
 
   if (activeGrant) {
-    const tuyaDeviceId = activeGrant.device?.tuyaDeviceId || activeGrant.device?.deviceId;
-    if (tuyaDeviceId && activeGrant.accessCode) {
+    const smartLockTarget = activeGrant.device?.tuyaDeviceId || activeGrant.device?.ttlockDeviceId || activeGrant.device?.deviceId;
+    if (smartLockTarget && activeGrant.accessCode) {
       try {
-        await tuyaSmartLockService.removeTemporaryAccess(tuyaDeviceId, activeGrant.accessCode);
+        await SmartLockService.removeTemporaryAccess(smartLockTarget, activeGrant.accessCode);
       } catch (error) {
         console.warn('⚠️ Failed to remove temporary device access:', error.message);
       }
@@ -268,7 +319,7 @@ export const unlockRoom = async (req, res) => {
     })
       .populate({
         path: 'room',
-        populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId status' }
+        populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId ttlockDeviceId status' }
       })
       .populate('hotel');
 
@@ -308,8 +359,29 @@ export const unlockRoom = async (req, res) => {
     }
 
     const smartLockTarget = booking.room?.smartLockDevice?.tuyaDeviceId
+      || booking.room?.smartLockDevice?.ttlockDeviceId
       || booking.room?.smartLockDevice?.deviceId
       || booking.room?.smartLockId;
+
+    const remoteUnlockSupport = smartLockTarget
+      ? await SmartLockService.supportsRemoteUnlock(smartLockTarget).catch(() => ({
+        supported: false,
+        codes: []
+      }))
+      : { supported: false, codes: [] };
+
+    if (!remoteUnlockSupport.supported) {
+      return res.status(400).json({
+        status: 'failed',
+        message: 'Phone unlock is not supported for this lock. Use the 10-digit door PIN on the keypad instead.',
+        data: {
+          roomNumber: booking.room?.number || booking.room?.name || booking.room?.roomNumber,
+          bookingNumber: booking.bookingNumber,
+          backupPin: booking.smartLockAccess?.backupPin || null,
+          mobileUnlockSupported: false
+        }
+      });
+    }
 
     // Prepare unlock attempt log
     const unlockAttempt = {
@@ -325,6 +397,8 @@ export const unlockRoom = async (req, res) => {
       smartLockTarget
     );
 
+    const diagnostics = await collectUnlockDiagnostics(smartLockTarget);
+
     if (unlockSuccess) {
       unlockAttempt.success = true;
       booking.smartLockAccess.unlockAttempts.push(unlockAttempt);
@@ -336,7 +410,8 @@ export const unlockRoom = async (req, res) => {
         data: {
           roomNumber: booking.room?.number || booking.room?.name,
           bookingNumber: booking.bookingNumber,
-          unlockedAt: unlockAttempt.timestamp
+          unlockedAt: unlockAttempt.timestamp,
+          diagnostics
         }
       });
     } else {
@@ -348,9 +423,10 @@ export const unlockRoom = async (req, res) => {
 
       return res.status(500).json({
         status: 'error',
-        message: 'Failed to unlock room. Device may be offline.',
+        message: 'Failed to unlock room. Device may be offline or may not support the selected remote unlock method.',
         backupPin: booking.smartLockAccess.backupPin,
-        backupPinInstructions: 'Use the backup PIN code to unlock the room manually'
+        backupPinInstructions: 'Use the backup PIN code to unlock the room manually',
+        diagnostics
       });
     }
   } catch (error) {
@@ -383,7 +459,7 @@ export const unlockWithPin = async (req, res) => {
     })
       .populate({
         path: 'room',
-        populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId status' }
+        populate: { path: 'smartLockDevice', select: 'deviceId tuyaDeviceId ttlockDeviceId status' }
       })
       .populate('hotel');
 
@@ -406,6 +482,7 @@ export const unlockWithPin = async (req, res) => {
     }
 
     const smartLockTarget = booking.room?.smartLockDevice?.tuyaDeviceId
+      || booking.room?.smartLockDevice?.ttlockDeviceId
       || booking.room?.smartLockDevice?.deviceId
       || booking.room?.smartLockId;
 
@@ -461,6 +538,13 @@ export const getUnlockHistory = async (req, res) => {
   try {
     const { bookingId } = req.params;
 
+    if (!isValidBookingId(bookingId)) {
+      return res.status(400).json({
+        status: 'failed',
+        message: 'Invalid booking ID'
+      });
+    }
+
     const booking = await Booking.findById(bookingId)
       .select('smartLockAccess bookingNumber')
       .populate('room', 'number name');
@@ -471,6 +555,12 @@ export const getUnlockHistory = async (req, res) => {
         message: 'Booking not found'
       });
     }
+
+    const smartLockAccessData = booking.smartLockAccess
+      ? (typeof booking.smartLockAccess.toObject === 'function'
+        ? booking.smartLockAccess.toObject()
+        : booking.smartLockAccess)
+      : null;
 
     return res.status(200).json({
       status: 'success',
@@ -493,7 +583,14 @@ export const getBookingSmartLockAccess = async (req, res) => {
   try {
     const { bookingId } = req.params;
 
-    const booking = await Booking.findById(bookingId)
+    if (!isValidBookingId(bookingId)) {
+      return res.status(400).json({
+        status: 'failed',
+        message: 'Invalid booking ID'
+      });
+    }
+
+    let booking = await Booking.findById(bookingId)
       .select('bookingNumber checkInDate checkOutDate status smartLockAccess')
       .populate({
         path: 'room',
@@ -512,6 +609,45 @@ export const getBookingSmartLockAccess = async (req, res) => {
       });
     }
 
+    const shouldAutoProvision = booking.status === 'confirmed'
+      && booking.hotel?.contactlessCheckInEnabled === true
+      && booking.room?.smartLockDevice
+      && (
+        !booking.smartLockAccess?.enabled
+        || !booking.smartLockAccess?.accessToken
+        || !booking.smartLockAccess?.backupPin
+      );
+
+    if (shouldAutoProvision) {
+      try {
+        const provisioned = await provisionSmartLockAccessForBooking({
+          bookingId,
+          hotelId: booking.hotel?._id?.toString(),
+          sendEmail: false,
+          setupDevice: true
+        });
+        booking = provisioned.booking;
+      } catch (provisionError) {
+        console.warn('⚠️ Failed to auto-provision booking smart lock access during fetch:', bookingId, provisionError.message);
+      }
+    }
+
+    const smartLockTarget = booking.room?.smartLockDevice?.tuyaDeviceId
+      || booking.room?.smartLockDevice?.ttlockDeviceId
+      || booking.room?.smartLockDevice?.deviceId
+      || booking.room?.smartLockId;
+    const remoteUnlockSupport = smartLockTarget
+      ? await SmartLockService.supportsRemoteUnlock(smartLockTarget).catch(() => ({
+        supported: false,
+        codes: []
+      }))
+      : { supported: false, codes: [] };
+    const smartLockAccessData = booking.smartLockAccess
+      ? (typeof booking.smartLockAccess.toObject === 'function'
+        ? booking.smartLockAccess.toObject()
+        : booking.smartLockAccess)
+      : null;
+
     return res.status(200).json({
       status: 'success',
       data: {
@@ -523,7 +659,13 @@ export const getBookingSmartLockAccess = async (req, res) => {
         hotelName: booking.hotel?.name || 'Hotel',
         contactlessCheckInEnabled: booking.hotel?.contactlessCheckInEnabled === true,
         room: booking.room,
-        smartLockAccess: booking.smartLockAccess || null
+        smartLockAccess: smartLockAccessData ? {
+          ...smartLockAccessData,
+          mobileUnlockSupported: remoteUnlockSupport.supported,
+          mobileUnlockMessage: remoteUnlockSupport.supported
+            ? 'Phone unlock is available for this lock.'
+            : 'Phone unlock is not supported for this lock. Use the 10-digit door PIN on the keypad instead.'
+        } : null
       }
     });
   } catch (error) {
@@ -546,14 +688,14 @@ const unlockSmartLockDevice = async (hotelId, deviceId) => {
     }
 
     // Check if device is online first
-    const isOnline = await tuyaSmartLockService.isDeviceOnline(deviceId);
+    const isOnline = await SmartLockService.isDeviceOnline(deviceId);
     if (!isOnline) {
       console.warn('Device offline:', deviceId);
       return false;
     }
 
     // Send unlock command to device
-    const result = await tuyaSmartLockService.unlockDevice(deviceId);
+    const result = await SmartLockService.unlockDevice(deviceId);
 
     if (result.success) {
       console.log('✅ Device unlocked successfully:', deviceId);
@@ -566,6 +708,46 @@ const unlockSmartLockDevice = async (hotelId, deviceId) => {
     console.error('Error unlocking smart lock device:', error);
     return false;
   }
+};
+
+const collectUnlockDiagnostics = async (deviceId) => {
+  if (!deviceId) {
+    return null;
+  }
+
+  const endTimeMs = Date.now();
+  const startTimeMs = endTimeMs - (5 * 60 * 1000);
+
+  const [status, openLogs, alarmLogs] = await Promise.all([
+    SmartLockService.getDeviceStatus(deviceId).catch((error) => ({
+      success: false,
+      error: error.message
+    })),
+    SmartLockService.getDoorLockOpenLogs(deviceId, startTimeMs, endTimeMs).catch((error) => ({
+      success: false,
+      error: error.message
+    })),
+    SmartLockService.getDoorLockAlarmLogs(deviceId, startTimeMs, endTimeMs).catch((error) => ({
+      success: false,
+      error: error.message
+    }))
+  ]);
+
+  return {
+    collectedAt: new Date().toISOString(),
+    status: status?.success ? {
+      lockStatus: status.lockStatus,
+      battery: status.battery,
+      rawStatus: status.rawStatus
+    } : null,
+    openLogs: openLogs?.success ? openLogs.logs : null,
+    alarmLogs: alarmLogs?.success ? alarmLogs.logs : null,
+    errors: [
+      status?.success ? null : status?.error,
+      openLogs?.success ? null : openLogs?.error,
+      alarmLogs?.success ? null : alarmLogs?.error
+    ].filter(Boolean)
+  };
 };
 
 /**
@@ -591,8 +773,8 @@ export const revokeSmartLockAccess = async (req, res) => {
     });
   } catch (error) {
     console.error('Error revoking smart lock access:', error);
-    return res.status(500).json({
-      status: 'error',
+    return res.status(error.statusCode || 500).json({
+      status: error.statusCode ? 'failed' : 'error',
       message: 'Failed to revoke smart lock access'
     });
   }

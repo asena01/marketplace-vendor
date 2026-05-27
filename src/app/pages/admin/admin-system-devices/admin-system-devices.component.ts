@@ -17,7 +17,7 @@ type DeviceView = 'discovered' | 'accepted';
             <p class="text-xs font-bold uppercase tracking-[0.24em] text-indigo-200">Admin Devices</p>
             <h2 class="mt-3 text-3xl font-black tracking-tight">Smart Device Intake</h2>
             <p class="mt-2 max-w-3xl text-sm text-slate-200">
-              Review devices discovered directly from Tuya, accept the ones you want in the platform, and manage accepted devices separately.
+              Review devices discovered directly from Tuya or TTLock, accept the ones you want in the platform, and manage accepted devices separately.
             </p>
           </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -47,7 +47,7 @@ type DeviceView = 'discovered' | 'accepted';
             (click)="switchView('discovered')"
             [class]="'rounded-2xl px-4 py-3 text-sm font-bold transition ' + (activeView() === 'discovered' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900')"
           >
-            Discovered from Tuya
+            Discovered Devices
           </button>
           <button
             (click)="switchView('accepted')"
@@ -104,14 +104,14 @@ type DeviceView = 'discovered' | 'accepted';
 
       @if (isLoading()) {
         <div class="rounded-[24px] border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
-          <p class="text-sm font-semibold text-slate-500">Loading {{ activeView() === 'discovered' ? 'discovered Tuya devices' : 'accepted devices' }}...</p>
+          <p class="text-sm font-semibold text-slate-500">Loading {{ activeView() === 'discovered' ? 'discovered devices' : 'accepted devices' }}...</p>
         </div>
       } @else if (visibleDevices().length === 0) {
         <div class="rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
           <span class="material-icons text-5xl text-slate-300">devices_other</span>
           <h3 class="mt-4 text-xl font-black tracking-tight text-slate-900">No devices in this view</h3>
           <p class="mt-2 text-sm text-slate-500">
-            {{ activeView() === 'discovered' ? 'No devices were discovered from Tuya.' : 'No devices have been accepted into the platform yet.' }}
+            {{ activeView() === 'discovered' ? 'No devices were discovered.' : 'No devices have been accepted into the platform yet.' }}
           </p>
         </div>
       } @else {
@@ -123,7 +123,7 @@ type DeviceView = 'discovered' | 'accepted';
                   <th class="px-6 py-4">Device</th>
                   <th class="px-6 py-4">Type</th>
                   <th class="px-6 py-4">Status</th>
-                  <th class="px-6 py-4">{{ activeView() === 'discovered' ? 'Tuya Last Seen' : 'Platform Updated' }}</th>
+                  <th class="px-6 py-4">{{ activeView() === 'discovered' ? 'Last Seen' : 'Platform Updated' }}</th>
                   <th class="px-6 py-4">Assignment</th>
                   <th class="px-6 py-4 text-right">Action</th>
                 </tr>
@@ -289,7 +289,7 @@ export class AdminSystemDevicesComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('❌ Error loading discovered devices:', error);
-        this.errorMessage.set('Failed to load devices directly from Tuya.');
+        this.errorMessage.set('Failed to load devices directly from smart lock provider.');
         this.discoveredDevices.set([]);
         this.discoveredTotal.set(0);
         this.isLoading.set(false);
@@ -340,7 +340,7 @@ export class AdminSystemDevicesComponent implements OnInit {
   }
 
   private resolveDeviceId(device: any): string {
-    return device?.deviceId || device?.device_id || device?.tuyaDeviceId || device?.id || device?.uuid || '';
+    return device?.deviceId || device?.device_id || device?.ttlockDeviceId || device?.tuyaDeviceId || device?.id || device?.uuid || '';
   }
 
   acceptDiscovered(device: any): void {
@@ -357,7 +357,7 @@ export class AdminSystemDevicesComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('❌ Error accepting device:', error);
-        this.errorMessage.set(error?.error?.message || 'Failed to accept Tuya device.');
+        this.errorMessage.set(error?.error?.message || 'Failed to accept device.');
       }
     });
   }

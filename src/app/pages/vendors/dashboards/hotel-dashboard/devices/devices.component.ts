@@ -174,6 +174,7 @@ interface DeviceLog {
                 <thead class="bg-slate-100 border-b">
                   <tr>
                     <th class="px-6 py-3 text-left font-semibold text-slate-900">Device ID</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-900">Room</th>
                     <th class="px-6 py-3 text-left font-semibold text-slate-900">Device Type</th>
                     <th class="px-6 py-3 text-left font-semibold text-slate-900">Status</th>
                     <th class="px-6 py-3 text-left font-semibold text-slate-900">Last Active</th>
@@ -183,7 +184,14 @@ interface DeviceLog {
                 <tbody class="divide-y">
                   @for (device of filteredDevices(); track device._id) {
                     <tr class="hover:bg-slate-50">
-                      <td class="px-6 py-3 font-medium text-slate-900">{{ device._id || device.deviceId }}</td>
+                      <td class="px-6 py-3 font-medium text-slate-900">{{ device.deviceId || device._id }}</td>
+                      <td class="px-6 py-3">
+                        @if (device.roomNumber) {
+                          <span class="font-bold text-slate-900">Room {{ device.roomNumber }}</span>
+                        } @else {
+                          <span class="text-slate-400 italic">Unassigned</span>
+                        }
+                      </td>
                       <td class="px-6 py-3 text-slate-600">
                         <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
                           {{ device.deviceType || 'motion_sensor' }}
@@ -318,182 +326,46 @@ interface DeviceLog {
             </div>
           }
 
-        <!-- Tabs -->
-        <div class="flex gap-2 bg-white rounded-lg shadow-md p-2">
-          <button
-            (click)="monitoringTab = 'timeline'"
-            [class.bg-purple-600]="monitoringTab === 'timeline'"
-            [class.text-white]="monitoringTab === 'timeline'"
-            [class.text-slate-700]="monitoringTab !== 'timeline'"
-            class="flex-1 px-6 py-3 font-semibold rounded-lg transition"
-          >
-            📊 Timeline
-          </button>
-          <button
-            (click)="monitoringTab = 'logs'"
-            [class.bg-purple-600]="monitoringTab === 'logs'"
-            [class.text-white]="monitoringTab === 'logs'"
-            [class.text-slate-700]="monitoringTab !== 'logs'"
-            class="flex-1 px-6 py-3 font-semibold rounded-lg transition"
-          >
-            📋 Logs
-          </button>
-          <button
-            (click)="monitoringTab = 'periods'"
-            [class.bg-purple-600]="monitoringTab === 'periods'"
-            [class.text-white]="monitoringTab === 'periods'"
-            [class.text-slate-700]="monitoringTab !== 'periods'"
-            class="flex-1 px-6 py-3 font-semibold rounded-lg transition"
-          >
-            ⏱️ Long Periods
-          </button>
-        </div>
-
-        <!-- Timeline View -->
-        @if (monitoringTab === 'timeline') {
-          <div class="bg-white rounded-lg shadow-md p-6 space-y-4">
-            <h2 class="text-xl font-bold text-slate-900 mb-6">{{ getMonitoringHeadline() }}</h2>
-            
-            @if (deviceLogs().length === 0) {
-              <div class="text-center py-8 text-slate-500">
-                <p class="text-lg font-semibold">No logs available</p>
-                <p class="text-sm mt-1">Load a device to view activity timeline</p>
-              </div>
-            } @else {
-              <div class="space-y-3 max-h-96 overflow-y-auto">
-                @for (log of deviceLogs().slice(0, 20); track log.event_time) {
-                  <div class="flex items-center gap-4 p-4 bg-slate-50 rounded-lg border-l-4 border-purple-500">
-                    <div class="flex-shrink-0">
-                      <div class="flex items-center justify-center h-10 w-10 rounded-lg" [ngClass]="{
-                        'bg-green-100 text-green-600': log.value === 'true',
-                        'bg-red-100 text-red-600': log.value === 'false',
-                        'bg-slate-100 text-slate-600': log.value !== 'true' && log.value !== 'false'
-                      }">
-                        {{ log.value === 'true' ? '✓' : '✕' }}
-                      </div>
-                    </div>
-                    <div class="flex-1">
-                      <p class="font-semibold text-slate-900">{{ getEventCodeLabel(log) }}</p>
-                      <p class="text-sm text-slate-600">{{ formatDate(log.event_time) }}</p>
-                    </div>
-                    <span class="px-3 py-1 rounded-full text-xs font-medium" [ngClass]="{
-                      'bg-green-100 text-green-700': log.value === 'true',
-                      'bg-red-100 text-red-700': log.value === 'false',
-                      'bg-slate-100 text-slate-700': log.value !== 'true' && log.value !== 'false'
-                    }">
-                      {{ getEventValueLabel(log) }}
-                    </span>
-                  </div>
-                }
-              </div>
-              @if (deviceLogs().length > 20) {
-                <p class="text-sm text-slate-500 text-center pt-4">Showing 20 of {{ deviceLogs().length }} logs</p>
-              }
-            }
-          </div>
-        }
-
-        <!-- Raw Logs View -->
-        @if (monitoringTab === 'logs') {
-          <div class="bg-white rounded-lg shadow-md p-6">
-            <h2 class="text-xl font-bold text-slate-900 mb-6">Device Logs</h2>
-            
-            @if (deviceLogs().length === 0) {
-              <div class="text-center py-8 text-slate-500">
-                <p class="text-lg font-semibold">No logs found</p>
-              </div>
-            } @else {
-              <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                  <thead class="bg-slate-100 border-b">
-                    <tr>
-                      <th class="px-6 py-3 text-left font-semibold text-slate-900">Time</th>
-                      <th class="px-6 py-3 text-left font-semibold text-slate-900">Code</th>
-                      <th class="px-6 py-3 text-left font-semibold text-slate-900">Value</th>
+        <!-- Logs View -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-xl font-bold text-slate-900 mb-6">SmartLocks / Devices Logs</h2>
+          
+          @if (deviceLogs().length === 0) {
+            <div class="text-center py-8 text-slate-500">
+              <p class="text-lg font-semibold">No logs available</p>
+              <p class="text-sm mt-1">Activity logs will appear here when the device is triggered</p>
+            </div>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-100 border-b">
+                  <tr>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-900">Status</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-900">Time Records Displayed Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  @for (log of deviceLogs().slice(0, 50); track log.event_time) {
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-6 py-3">
+                        <span class="px-3 py-1 rounded-full text-xs font-medium" [ngClass]="{
+                          'bg-green-100 text-green-700': log.value === 'true',
+                          'bg-red-100 text-red-700': log.value === 'false'
+                        }">
+                          {{ getEventValueLabel(log) }}
+                        </span>
+                      </td>
+                      <td class="px-6 py-3 text-slate-600 font-medium">{{ formatDate(log.event_time) }}</td>
                     </tr>
-                  </thead>
-                  <tbody class="divide-y">
-                    @for (log of deviceLogs().slice(0, 50); track log.event_time) {
-                      <tr class="hover:bg-slate-50">
-                        <td class="px-6 py-3 text-slate-600">{{ formatDate(log.event_time) }}</td>
-                        <td class="px-6 py-3 font-medium text-slate-900">{{ getEventCodeLabel(log) }}</td>
-                        <td class="px-6 py-3">
-                          <span class="px-3 py-1 rounded-full text-xs font-medium" [ngClass]="{
-                            'bg-green-100 text-green-700': log.value === 'true',
-                            'bg-red-100 text-red-700': log.value === 'false'
-                          }">
-                            {{ getEventValueLabel(log) }}
-                          </span>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              @if (deviceLogs().length > 50) {
-                <p class="text-sm text-slate-500 text-center pt-4">Showing 50 of {{ deviceLogs().length }} logs</p>
-              }
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (deviceLogs().length > 50) {
+              <p class="text-sm text-slate-500 text-center pt-4">Showing 50 of {{ deviceLogs().length }} logs</p>
             }
-          </div>
-        }
-
-        <!-- Long Duration Periods -->
-        @if (monitoringTab === 'periods') {
-          <div class="bg-white rounded-lg shadow-md p-6 space-y-4">
-            <h2 class="text-xl font-bold text-slate-900 mb-6">{{ getLongPeriodsHeadline() }}</h2>
-            
-            @if (longDurationPeriods().length === 0) {
-              <div class="text-center py-8 text-slate-500">
-                <p class="text-lg font-semibold">No extended periods found</p>
-                <p class="text-sm mt-1">{{ isDoorMonitoringDevice() ? 'Door-open periods lasting more than 20 minutes will appear here' : 'Motion detection periods lasting more than 20 minutes will appear here' }}</p>
-              </div>
-            } @else {
-              <div class="space-y-4">
-                @for (period of longDurationPeriods(); track period.start) {
-                  <div class="p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg border-l-4 border-amber-500">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div>
-                        <p class="text-xs text-slate-600 font-medium mb-1">START</p>
-                        <p class="font-semibold text-slate-900">{{ formatDate(period.start) }}</p>
-                      </div>
-                      <div>
-                        <p class="text-xs text-slate-600 font-medium mb-1">END</p>
-                        <p class="font-semibold text-slate-900">{{ formatDate(period.end) }}</p>
-                      </div>
-                      <div>
-                        <p class="text-xs text-slate-600 font-medium mb-1">DURATION</p>
-                        <p class="font-semibold text-amber-600">{{ period.duration }} min</p>
-                      </div>
-                      <div>
-                        <p class="text-xs text-slate-600 font-medium mb-1">IN HOURS</p>
-                        <p class="font-semibold text-amber-600">{{ period.durationHours }} h</p>
-                      </div>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              <!-- Summary Stats -->
-              <div class="mt-8 pt-6 border-t border-slate-200">
-                <h3 class="font-bold text-slate-900 mb-4">Summary Statistics</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div class="p-4 bg-slate-100 rounded-lg">
-                    <p class="text-xs text-slate-600 font-medium mb-1">Total Extended Periods</p>
-                    <p class="text-2xl font-bold text-slate-900">{{ longDurationPeriods().length }}</p>
-                  </div>
-                  <div class="p-4 bg-slate-100 rounded-lg">
-                    <p class="text-xs text-slate-600 font-medium mb-1">Average Duration</p>
-                    <p class="text-2xl font-bold text-slate-900">{{ getAverageDuration() }} min</p>
-                  </div>
-                  <div class="p-4 bg-slate-100 rounded-lg">
-                    <p class="text-xs text-slate-600 font-medium mb-1">Total Time</p>
-                    <p class="text-2xl font-bold text-slate-900">{{ getTotalDuration() }} min</p>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        }
+          }
+        </div>
         }
       }
     </div>
@@ -727,7 +599,7 @@ export class HotelDevicesComponent implements OnInit, OnDestroy {
   }
 
   getMonitoringHeadline(): string {
-    return this.isDoorMonitoringDevice() ? 'Door Event Monitoring' : 'Device Activity Timeline';
+    return 'SmartLocks / Devices Logs';
   }
 
   getLongPeriodsHeadline(): string {
@@ -735,9 +607,8 @@ export class HotelDevicesComponent implements OnInit, OnDestroy {
   }
 
   getEventValueLabel(log: DeviceLog): string {
-    if (this.isDoorMonitoringDevice()) {
-      return log.value === 'true' ? 'Open' : log.value === 'false' ? 'Closed' : log.value;
-    }
+    if (log.value === 'true') return 'On';
+    if (log.value === 'false') return 'Off';
     return log.value;
   }
 

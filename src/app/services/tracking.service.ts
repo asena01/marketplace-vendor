@@ -37,7 +37,7 @@ export interface TrackingResponse {
 })
 export class TrackingService {
   //private apiUrl = 'http://localhost:5001/orders';
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/tours';
+  private apiUrl = 'https://finsmart-track.onrender.com/tours';
   constructor(private http: HttpClient) {}
 
   /**

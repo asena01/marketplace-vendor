@@ -42,7 +42,7 @@ export class AuthService {
   // OLD: 'https://us-central1-uni-backend01.cloudfunctions.net/api'
   // NEW: Local Node.js/Express backend
   //private apiUrl = 'http://localhost:5001';
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app';
+  private apiUrl = 'https://finsmart-track.onrender.com';
   private tokenKey = 'token';
   private userKey = 'user';
 

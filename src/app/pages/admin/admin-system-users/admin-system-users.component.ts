@@ -8,198 +8,174 @@ import { AdminService } from '../../../services/admin.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="space-y-4">
-      <!-- Page Header -->
-      <div class="flex items-center gap-3 mb-4">
-        <span class="material-icons text-3xl text-purple-600">people</span>
-        <div>
-          <h2 class="text-2xl font-bold text-gray-800">System Users</h2>
-          <p class="text-xs text-gray-600">Manage admin accounts and system users</p>
-        </div>
-      </div>
-
-      <!-- Search and Filter -->
-      <div class="bg-white rounded-lg shadow-md p-3 flex flex-col sm:flex-row gap-2">
-        <input
-          type="text"
-          [(ngModel)]="searchTerm"
-          placeholder="Search..."
-          class="flex-1 px-3 py-1.5 text-xs border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-        <select
-          [(ngModel)]="filterUserType"
-          class="px-3 py-1.5 text-xs border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-purple-500"
-        >
-          <option value="">All Types</option>
-          <option value="admin">Admin</option>
-          <option value="customer">Customer</option>
-          <option value="vendor">Vendor</option>
-        </select>
-        <button
-          (click)="searchUsers()"
-          class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap"
-        >
-          <span class="material-icons text-sm">search</span>
-          <span class="hidden sm:inline">Search</span>
-        </button>
-        <button
-          (click)="openAddUserModal()"
-          class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap"
-        >
-          <span class="material-icons text-sm">add_circle</span>
-          <span class="hidden sm:inline">Add User</span>
-        </button>
-      </div>
-
-      <!-- Users Table - Desktop View -->
-      <div class="bg-white rounded-lg shadow-md overflow-x-auto hidden md:block">
-        @if (users().length > 0) {
-          <table class="w-full text-sm">
-            <thead class="bg-gray-200 border-b border-gray-300 sticky top-0">
-              <tr>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Name</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Email</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Type</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Phone</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Verified</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Joined</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (user of users(); track user._id) {
-                <tr class="border-b border-gray-200 hover:bg-gray-50">
-                  <td class="px-3 py-2 text-xs font-semibold text-gray-800 truncate">{{ user.name }}</td>
-                  <td class="px-3 py-2 text-xs text-gray-600 truncate">{{ user.email }}</td>
-                  <td class="px-3 py-2 text-xs whitespace-nowrap">
-                    <span [class]="'px-2 py-0.5 rounded text-xs font-semibold ' +
-                      (user.userType === 'admin' ? 'bg-red-100 text-red-800' :
-                       user.userType === 'vendor' ? 'bg-blue-100 text-blue-800' :
-                       'bg-green-100 text-green-800')">
-                      {{ user.userType }}
-                    </span>
-                  </td>
-                  <td class="px-3 py-2 text-xs text-gray-600 truncate">{{ user.phone || '-' }}</td>
-                  <td class="px-3 py-2 text-xs text-center">
-                    @if (user.isVerified) {
-                      <span class="text-green-600 material-icons text-sm">check_circle</span>
-                    } @else {
-                      <span class="text-gray-400 material-icons text-sm">circle</span>
-                    }
-                  </td>
-                  <td class="px-3 py-2 text-xs text-gray-600">{{ user.createdAt | date:'short' }}</td>
-                  <td class="px-3 py-2 text-xs space-x-0.5">
-                    <button
-                      (click)="editUser(user._id)"
-                      class="text-blue-600 hover:text-blue-800 transition p-1 rounded hover:bg-blue-50"
-                      title="Edit"
-                    >
-                      <span class="material-icons text-base">edit</span>
-                    </button>
-                    <button
-                      (click)="deleteUser(user._id)"
-                      class="text-red-600 hover:text-red-800 transition p-1 rounded hover:bg-red-50"
-                      title="Delete"
-                    >
-                      <span class="material-icons text-base">delete</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </div>
-
-      <!-- Users Cards - Mobile View -->
-      <div class="space-y-2 md:hidden">
-        @if (users().length > 0) {
-          @for (user of users(); track user._id) {
-            <div class="bg-white rounded shadow-sm p-3 border border-gray-200">
-              <div class="flex justify-between items-start mb-2">
-                <div class="flex-1 min-w-0">
-                  <h3 class="text-xs font-semibold text-gray-800 truncate">{{ user.name }}</h3>
-                  <p class="text-xs text-gray-600 truncate">{{ user.email }}</p>
-                </div>
-                <span [class]="'px-2 py-0.5 rounded text-xs font-semibold ml-2 ' +
-                  (user.userType === 'admin' ? 'bg-red-100 text-red-800' :
-                   user.userType === 'vendor' ? 'bg-blue-100 text-blue-800' :
-                   'bg-green-100 text-green-800')">
-                  {{ user.userType }}
-                </span>
-              </div>
-              <div class="text-xs text-gray-600 space-y-0.5 mb-2">
-                <p><strong>Phone:</strong> {{ user.phone || '-' }}</p>
-                <p><strong>Verified:</strong> {{ user.isVerified ? '✓' : '-' }}</p>
-                <p><strong>Joined:</strong> {{ user.createdAt | date:'short' }}</p>
-              </div>
-              <div class="flex gap-1">
-                <button
-                  (click)="editUser(user._id)"
-                  class="flex-1 text-blue-600 hover:text-blue-800 transition text-xs py-1.5 px-2 border border-blue-300 rounded hover:bg-blue-50 flex items-center justify-center gap-1"
-                >
-                  <span class="material-icons text-sm">edit</span>
-                  <span class="hidden sm:inline">Edit</span>
-                </button>
-                <button
-                  (click)="deleteUser(user._id)"
-                  class="flex-1 text-red-600 hover:text-red-800 transition text-xs py-1.5 px-2 border border-red-300 rounded hover:bg-red-50 flex items-center justify-center gap-1"
-                >
-                  <span class="material-icons text-sm">delete</span>
-                  <span class="hidden sm:inline">Delete</span>
-                </button>
-              </div>
+    <div class="space-y-6">
+      <div class="rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-900 px-6 py-7 text-white shadow-xl">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">Admin Users</p>
+            <h2 class="mt-3 text-3xl font-black tracking-tight">System Users</h2>
+            <p class="mt-2 max-w-3xl text-sm text-slate-200">
+              Review admin accounts, customers, and vendors from one oversight workspace.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100">Visible</p>
+              <p class="mt-2 text-2xl font-black">{{ users().length }}</p>
             </div>
-          }
-        }
+            <div class="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100">Total</p>
+              <p class="mt-2 text-2xl font-black">{{ totalItems() }}</p>
+            </div>
+            <div class="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100">Verified</p>
+              <p class="mt-2 text-2xl font-black">{{ getVerifiedCount() }}</p>
+            </div>
+            <div class="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100">Vendors</p>
+              <p class="mt-2 text-2xl font-black">{{ getUserTypeCount('vendor') }}</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Empty State -->
-      @if (users().length === 0) {
-        <div class="bg-white rounded-lg shadow-md p-8 text-center">
-          <span class="material-icons text-6xl text-gray-300 mx-auto mb-4 block">people_outline</span>
-          <p class="text-gray-600 font-medium">No users found</p>
-          <p class="text-gray-400 text-sm mt-1">Try adjusting your filters or add a new user</p>
+      <div class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 lg:flex-row">
+          <label class="flex-1">
+            <span class="mb-2 block text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Search Users</span>
+            <input
+              type="text"
+              [(ngModel)]="searchTerm"
+              placeholder="Search by name or email"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-cyan-400 focus:bg-white"
+            />
+          </label>
+          <label class="w-full lg:max-w-xs">
+            <span class="mb-2 block text-xs font-bold uppercase tracking-[0.18em] text-slate-500">User Type</span>
+            <select
+              [(ngModel)]="filterUserType"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-cyan-400 focus:bg-white"
+            >
+              <option value="">All Types</option>
+              <option value="admin">Admin</option>
+              <option value="customer">Customer</option>
+              <option value="vendor">Vendor</option>
+            </select>
+          </label>
+          <div class="flex gap-2">
+            <button
+              (click)="searchUsers()"
+              class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+            >
+              <span class="material-icons text-base">search</span>
+              Search
+            </button>
+            <button
+              (click)="openAddUserModal()"
+              class="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+            >
+              <span class="material-icons text-base">person_add</span>
+              Add User
+            </button>
+          </div>
         </div>
+      </div>
+
+      @if (users().length === 0) {
+        <div class="rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
+          <span class="material-icons text-5xl text-slate-300">people_outline</span>
+          <h3 class="mt-4 text-xl font-black tracking-tight text-slate-900">No users found</h3>
+          <p class="mt-2 text-sm text-slate-500">Try adjusting the filter or load a different page.</p>
+        </div>
+      } @else {
+        <section class="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead class="bg-slate-50">
+                <tr class="text-left text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                  <th class="px-6 py-4">User</th>
+                  <th class="px-6 py-4">Type</th>
+                  <th class="px-6 py-4">Phone</th>
+                  <th class="px-6 py-4">Verified</th>
+                  <th class="px-6 py-4">Joined</th>
+                  <th class="px-6 py-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                @for (user of users(); track user._id) {
+                  <tr class="transition hover:bg-slate-50/80">
+                    <td class="px-6 py-5">
+                      <p class="text-sm font-bold text-slate-900">{{ user.name }}</p>
+                      <p class="mt-1 text-xs text-slate-500">{{ user.email }}</p>
+                    </td>
+                    <td class="px-6 py-5">
+                      <span [class]="'inline-flex rounded-full px-3 py-1 text-xs font-bold ' + getUserTypeBadgeClass(user.userType)">
+                        {{ user.userType }}
+                      </span>
+                    </td>
+                    <td class="px-6 py-5 text-sm text-slate-600">{{ user.phone || '-' }}</td>
+                    <td class="px-6 py-5">
+                      <span [class]="'inline-flex rounded-full px-3 py-1 text-xs font-bold ' + (user.isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700')">
+                        {{ user.isVerified ? 'Verified' : 'Unverified' }}
+                      </span>
+                    </td>
+                    <td class="px-6 py-5 text-sm text-slate-600">{{ user.createdAt | date:'mediumDate' }}</td>
+                    <td class="px-6 py-5 text-right">
+                      <div class="flex justify-end gap-2">
+                        <button
+                          (click)="editUser(user._id)"
+                          class="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          (click)="deleteUser(user._id)"
+                          class="rounded-2xl bg-rose-100 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-200"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
       }
 
-      <!-- Pagination -->
       @if (totalPages() > 1 && users().length > 0) {
-        <div class="bg-white rounded-lg shadow-md p-3 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div class="text-xs text-gray-600">
-            Page {{ currentPage() }}/{{ totalPages() }} ({{ totalItems() }} total)
-          </div>
-          <div class="flex items-center gap-1">
-            <button
-              (click)="previousPage()"
-              [disabled]="currentPage() === 1"
-              class="px-2 py-1 bg-gray-300 text-gray-900 rounded hover:bg-gray-400 transition text-xs disabled:opacity-50 flex items-center gap-0.5 whitespace-nowrap"
-            >
-              <span class="material-icons text-sm">chevron_left</span>
-            </button>
-
-            <div class="flex gap-0.5">
-              @for (page of getPageNumbers(); track page) {
-                <button
-                  (click)="goToPage(page)"
-                  [class.bg-purple-600]="page === currentPage()"
-                  [class.text-white]="page === currentPage()"
-                  [class.bg-gray-300]="page !== currentPage()"
-                  [class.text-gray-900]="page !== currentPage()"
-                  class="px-2 py-1 rounded hover:opacity-80 transition text-xs font-semibold"
-                >
-                  {{ page }}
-                </button>
-              }
+        <div class="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <div class="text-sm font-medium text-slate-500">
+              Page {{ currentPage() }} of {{ totalPages() }} · {{ totalItems() }} total users
             </div>
-
-            <button
-              (click)="nextPage()"
-              [disabled]="currentPage() === totalPages()"
-              class="px-2 py-1 bg-gray-300 text-gray-900 rounded hover:bg-gray-400 transition text-xs disabled:opacity-50 flex items-center gap-0.5 whitespace-nowrap"
-            >
-              <span class="material-icons text-sm">chevron_right</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button
+                (click)="previousPage()"
+                [disabled]="currentPage() === 1"
+                class="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <div class="flex gap-1">
+                @for (page of getPageNumbers(); track page) {
+                  <button
+                    (click)="goToPage(page)"
+                    [class]="page === currentPage() ? 'rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white' : 'rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50'"
+                  >
+                    {{ page }}
+                  </button>
+                }
+              </div>
+              <button
+                (click)="nextPage()"
+                [disabled]="currentPage() === totalPages()"
+                class="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
           </div>
         </div>
       }
@@ -325,5 +301,22 @@ export class AdminSystemUsersComponent implements OnInit {
 
   openAddUserModal(): void {
     alert('Add User modal (To be implemented)');
+  }
+
+  getUserTypeBadgeClass(userType: string): string {
+    const classes: Record<string, string> = {
+      admin: 'bg-rose-100 text-rose-700',
+      vendor: 'bg-blue-100 text-blue-700',
+      customer: 'bg-emerald-100 text-emerald-700'
+    };
+    return classes[userType] || 'bg-slate-100 text-slate-700';
+  }
+
+  getVerifiedCount(): number {
+    return this.users().filter((user) => user.isVerified).length;
+  }
+
+  getUserTypeCount(userType: string): number {
+    return this.users().filter((user) => user.userType === userType).length;
   }
 }

@@ -1,8 +1,10 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterModule } from '@angular/router';
 import { CustomerService } from '../../../services/customer.service';
 import { ToastService } from '../../../services/toast.service';
+import { TrackingRealtimeService } from '../../../services/tracking-realtime.service';
 
 interface FoodOrder {
   _id: string;
@@ -10,20 +12,28 @@ interface FoodOrder {
   items: { name: string; quantity: number; price: number }[];
   total?: number;
   totalPrice?: number;
-  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'on_the_way' | 'delivered' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'dispatched' | 'on_the_way' | 'delivered' | 'cancelled';
   orderDate?: string;
+  orderTime?: string;
   createdAt?: string;
+  readyAt?: string;
+  dispatchedAt?: string;
+  deliveredAt?: string;
   estimatedDelivery?: string;
+  estimatedDeliveryTime?: string;
+  preparationTime?: number;
   customerName?: string;
   customerPhone?: string;
   customerAddress?: string;
   paymentMethod?: string;
 }
 
+import { CustomerDashboardService } from '../../../services/customer-dashboard.service';
+
 @Component({
   selector: 'app-customer-food-orders',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, RouterModule],
   template: `
     <div class="space-y-8">
       @if (viewMode() === 'list') {
@@ -93,10 +103,17 @@ interface FoodOrder {
                        order.status === 'cancelled' ? 'bg-slate-100 text-slate-400' :
                        'bg-orange-600 text-white')">
 
-                      <div class="relative z-10">
+                      <div class="relative z-10 w-full">
                         <mat-icon class="text-5xl mb-4 opacity-80">restaurant</mat-icon>
                         <p class="text-[10px] font-black uppercase tracking-widest mb-1 opacity-70">Status</p>
                         <p class="text-xl font-black uppercase tracking-tight">{{ getStatusBadge(order.status) }}</p>
+                        
+                        @if (getRemainingTime(order)) {
+                          <div class="mt-4 bg-white/20 rounded-xl p-3 backdrop-blur-sm border border-white/10 animate-pulse">
+                             <p class="text-[10px] font-black uppercase tracking-widest mb-1 opacity-80 text-orange-100">ETA</p>
+                             <p class="text-2xl font-black tracking-tighter">{{ getRemainingTime(order) }}</p>
+                          </div>
+                        }
                       </div>
 
                       <div class="relative z-10 mt-8 pt-6 border-t border-white/20 w-full">
@@ -110,6 +127,22 @@ interface FoodOrder {
 
                     <!-- Right Panel Info -->
                     <div class="lg:w-3/4 p-8">
+                      <!-- Progress Bar -->
+                      @if (order.status !== 'cancelled' && order.status !== 'delivered') {
+                        <div class="mb-8">
+                          <div class="flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">
+                             <span [class.text-orange-600]="order.status === 'preparing'">Preparing</span>
+                             <span [class.text-orange-600]="order.status === 'ready'">Ready</span>
+                             <span [class.text-orange-600]="order.status === 'on_the_way' || order.status === 'dispatched'">Delivering</span>
+                          </div>
+                          <div class="h-3 bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                             <div 
+                               class="h-full bg-gradient-to-r from-orange-400 to-orange-600 transition-all duration-1000 ease-out rounded-full shadow-lg"
+                               [style.width.%]="getDeliveryProgress(order.status)"
+                             ></div>
+                          </div>
+                        </div>
+                      }
                       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                         <div>
                           <h3 class="text-2xl font-black text-slate-900 tracking-tight mb-1">{{ order.restaurantName }}</h3>
@@ -129,7 +162,7 @@ interface FoodOrder {
                           <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order Time</p>
                           <div class="flex items-center gap-2">
                             <mat-icon class="text-orange-500 text-sm">schedule</mat-icon>
-                            <span class="font-bold text-slate-800">{{ order.orderDate ? formatDate(order.orderDate) : (order.createdAt ? formatDate(order.createdAt) : '-') }}</span>
+                            <span class="font-bold text-slate-800">{{ order.orderDate ? formatDate(order.orderDate) : (order.orderTime ? formatDate(order.orderTime) : (order.createdAt ? formatDate(order.createdAt) : '-')) }}</span>
                           </div>
                         </div>
                         <div class="space-y-1">
@@ -164,6 +197,15 @@ interface FoodOrder {
                           <span>Chat Support</span>
                         </button>
 
+                        @if (order.status === 'ready' || order.status === 'on_the_way' || order.status === 'dispatched') {
+                          <button
+                            (click)="markAsDelivered(order)"
+                            class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-100">
+                            <mat-icon class="text-lg">check_circle</mat-icon>
+                            <span>Mark Delivered</span>
+                          </button>
+                        }
+
                         @if (order.status === 'pending') {
                           <button
                             (click)="cancelOrderConfirm(order)"
@@ -187,6 +229,7 @@ interface FoodOrder {
             <h3 class="text-2xl font-black text-slate-900 mb-2">No food orders yet</h3>
             <p class="text-slate-500 max-w-xs mx-auto mb-8">Hungry? Explore local restaurants and have your favorite meals delivered.</p>
             <button
+              routerLink="/food"
               class="bg-orange-600 text-white font-bold px-8 py-4 rounded-2xl hover:bg-orange-700 transition-all shadow-lg shadow-orange-100">
               Explore Restaurants
             </button>
@@ -228,7 +271,7 @@ interface FoodOrder {
               </div>
               <div class="space-y-1">
                 <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</p>
-                <p class="font-black text-slate-900">{{ order!.orderDate ? formatDate(order!.orderDate) : (order!.createdAt ? formatDate(order!.createdAt) : '-') }}</p>
+                <p class="font-black text-slate-900">{{ order!.orderDate ? formatDate(order!.orderDate) : (order!.orderTime ? formatDate(order!.orderTime) : (order!.createdAt ? formatDate(order!.createdAt) : '-')) }}</p>
               </div>
               <div class="space-y-1">
                 <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Items</p>
@@ -267,6 +310,78 @@ interface FoodOrder {
 
               <!-- Delivery & Payment -->
               <div class="space-y-8">
+                <div>
+                  <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
+                    <mat-icon class="text-sm">track_changes</mat-icon>
+                    Live Tracking
+                  </h3>
+                  <div class="bg-white border border-slate-100 rounded-[32px] p-8 shadow-sm">
+                    <!-- Modern Stepper -->
+                    <div class="flex items-center justify-between mb-8 relative">
+                      <!-- Progress Line -->
+                      <div class="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2 z-0"></div>
+                      <div 
+                        class="absolute top-1/2 left-0 h-1 bg-orange-600 -translate-y-1/2 z-0 transition-all duration-1000"
+                        [style.width.%]="getDeliveryProgress(order!.status)"
+                      ></div>
+
+                      <!-- Step 1: Placed -->
+                      <div class="relative z-10 flex flex-col items-center">
+                        <div [class]="'w-10 h-10 rounded-full flex items-center justify-center border-4 ' + 
+                          (getDeliveryProgress(order!.status) >= 10 ? 'bg-orange-600 border-white text-white shadow-lg shadow-orange-200' : 'bg-white border-slate-100 text-slate-300')">
+                          <mat-icon class="text-sm">receipt_long</mat-icon>
+                        </div>
+                        <p class="mt-2 text-[10px] font-black uppercase text-slate-900">Placed</p>
+                      </div>
+
+                      <!-- Step 2: Preparing -->
+                      <div class="relative z-10 flex flex-col items-center">
+                        <div [class]="'w-10 h-10 rounded-full flex items-center justify-center border-4 ' + 
+                          (getDeliveryProgress(order!.status) >= 50 ? 'bg-orange-600 border-white text-white shadow-lg shadow-orange-200' : 'bg-white border-slate-100 text-slate-300')">
+                          <mat-icon class="text-sm">soup_kitchen</mat-icon>
+                        </div>
+                        <p class="mt-2 text-[10px] font-black uppercase text-slate-900">Kitchen</p>
+                      </div>
+
+                      <!-- Step 3: Ready -->
+                      <div class="relative z-10 flex flex-col items-center">
+                        <div [class]="'w-10 h-10 rounded-full flex items-center justify-center border-4 ' + 
+                          (getDeliveryProgress(order!.status) >= 75 ? 'bg-orange-600 border-white text-white shadow-lg shadow-orange-200' : 'bg-white border-slate-100 text-slate-300')">
+                          <mat-icon class="text-sm">shopping_bag</mat-icon>
+                        </div>
+                        <p class="mt-2 text-[10px] font-black uppercase text-slate-900">Ready</p>
+                      </div>
+
+                      <!-- Step 4: Delivered -->
+                      <div class="relative z-10 flex flex-col items-center">
+                        <div [class]="'w-10 h-10 rounded-full flex items-center justify-center border-4 ' + 
+                          (getDeliveryProgress(order!.status) >= 100 ? 'bg-green-600 border-white text-white shadow-lg shadow-green-200' : 'bg-white border-slate-100 text-slate-300')">
+                          <mat-icon class="text-sm">check_circle</mat-icon>
+                        </div>
+                        <p class="mt-2 text-[10px] font-black uppercase text-slate-900">Enjoy</p>
+                      </div>
+                    </div>
+
+                    <div class="space-y-4 pt-4 border-t border-slate-50">
+                      <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-400">Current Status</span>
+                        <span class="px-3 py-1 bg-orange-100 text-orange-600 rounded-full text-[10px] font-black uppercase tracking-widest">
+                          {{ getStatusBadge(order!.status) }}
+                        </span>
+                      </div>
+                      @if (getRemainingTime(order!)) {
+                        <div class="flex justify-between items-center bg-orange-50 p-4 rounded-2xl border border-orange-100">
+                          <div>
+                            <p class="text-[10px] font-black text-orange-400 uppercase tracking-widest">Estimated Delivery</p>
+                            <p class="text-lg font-black text-orange-600">Arriving in {{ getRemainingTime(order!) }}</p>
+                          </div>
+                          <mat-icon class="text-orange-300 text-3xl">timer</mat-icon>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
                     <mat-icon class="text-sm">location_on</mat-icon>
@@ -355,15 +470,106 @@ interface FoodOrder {
     }
   `]
 })
-export class CustomerFoodOrdersComponent implements OnInit {
+export class CustomerFoodOrdersComponent implements OnInit, OnDestroy {
   foodOrders = signal<FoodOrder[]>([]);
   selectedOrder = signal<FoodOrder | null>(null);
   viewMode = signal<'list' | 'details'>('list');
+  currentTime = signal<number>(Date.now());
 
-  constructor(private customerService: CustomerService, private toastService: ToastService) {}
+  private trackingSubscription?: () => void;
+  private timerInterval?: any;
+
+  constructor(
+    private customerService: CustomerService, 
+    private toastService: ToastService,
+    private trackingService: TrackingRealtimeService,
+    private dashboardService: CustomerDashboardService
+  ) {}
 
   ngOnInit(): void {
+    this.dashboardService.pageTitle.set('Food Orders');
     this.loadFoodOrders();
+    this.setupRealtimeTracking();
+    this.startTimer();
+  }
+
+  ngOnDestroy(): void {
+    if (this.trackingSubscription) {
+      this.trackingSubscription();
+    }
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+    }
+  }
+
+  startTimer(): void {
+    this.timerInterval = setInterval(() => {
+      this.currentTime.set(Date.now());
+    }, 1000);
+  }
+
+  getRemainingTime(order: FoodOrder): string {
+    if (order.status === 'delivered' || order.status === 'cancelled') return '';
+    
+    const targetTime = order.estimatedDeliveryTime ? new Date(order.estimatedDeliveryTime).getTime() : 0;
+    if (!targetTime) return '';
+
+    const diff = targetTime - this.currentTime();
+    if (diff <= 0) return 'Arriving soon';
+
+    const minutes = Math.floor(diff / 60000);
+    const seconds = Math.floor((diff % 60000) / 1000);
+    return `${minutes}m ${seconds}s`;
+  }
+
+  getDeliveryProgress(status: string): number {
+    const levels: { [key: string]: number } = {
+      pending: 10,
+      confirmed: 25,
+      preparing: 50,
+      ready: 75,
+      dispatched: 85,
+      on_the_way: 90,
+      delivered: 100,
+      cancelled: 0
+    };
+    return levels[status] || 0;
+  }
+
+  setupRealtimeTracking(): void {
+    const userId = localStorage.getItem('userId');
+    if (!userId) return;
+
+    console.log('📡 Setting up real-time tracking for customer:', userId);
+    this.trackingSubscription = this.trackingService.connectCustomer(userId, (event) => {
+      console.log('🔄 Order update received:', event);
+      
+      // Update the list
+      this.foodOrders.update(orders => 
+        orders.map(o => o._id === event.orderId ? { 
+          ...o, 
+          status: event.status as any,
+          readyAt: event.readyAt || o.readyAt,
+          dispatchedAt: event.dispatchedAt || o.dispatchedAt,
+          deliveredAt: event.deliveredAt || o.deliveredAt,
+          estimatedDeliveryTime: (event as any).estimatedDeliveryTime || (o as any).estimatedDeliveryTime
+        } : o)
+      );
+      
+      // Update selected order if it matches
+      if (this.selectedOrder()?._id === event.orderId) {
+        this.selectedOrder.update(o => o ? { 
+          ...o, 
+          status: event.status as any,
+          readyAt: event.readyAt || o.readyAt,
+          dispatchedAt: event.dispatchedAt || o.dispatchedAt,
+          deliveredAt: event.deliveredAt || o.deliveredAt,
+          estimatedDeliveryTime: (event as any).estimatedDeliveryTime || (o as any).estimatedDeliveryTime
+        } : null);
+      }
+
+      this.toastService.info(`Order #${event.orderId.slice(-8)} is now ${event.status}`);
+    });
   }
 
   loadFoodOrders(): void {
@@ -468,6 +674,27 @@ export class CustomerFoodOrdersComponent implements OnInit {
 
     this.closeOrderModal();
     this.toastService.success('Order has been cancelled');
+  }
+
+  markAsDelivered(order: FoodOrder): void {
+    const restaurantId = (order as any).restaurantId || (order as any).vendorId;
+    if (!restaurantId) {
+      this.toastService.error('Could not identify restaurant');
+      return;
+    }
+
+    this.customerService.updateRestaurantOrderStatus(restaurantId, order._id, 'delivered').subscribe({
+      next: (response: any) => {
+        if (response.success) {
+          this.toastService.success('Order marked as delivered!');
+          this.loadFoodOrders();
+        }
+      },
+      error: (err) => {
+        console.error('Error marking as delivered:', err);
+        this.toastService.error('Failed to update order status');
+      }
+    });
   }
 
   chatWithRestaurant(order: FoodOrder): void {

@@ -435,39 +435,39 @@ const AREA_OPTIONS = [
                     </tr>
                   </thead>
                   <tbody>
-                    @for (entry of paginatedScheduleEntries(); track entry._id || (entry.staffName + entry.date + entry.shiftType)) {
+                    @for (entry of paginatedScheduleEntries(); track entry?._id || $index) {
                       <tr class="border-b border-slate-100">
-                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatDateOnly(entry.scheduleWeekStart) }} - {{ formatDateOnly(entry.scheduleWeekEnd) }}</td>
-                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatDateOnly(entry.date) }}</td>
+                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatDateOnly(entry?.scheduleWeekStart) }} - {{ formatDateOnly(entry?.scheduleWeekEnd) }}</td>
+                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatDateOnly(entry?.date) }}</td>
                         <td class="px-5 py-3">
-                          <p class="font-medium text-slate-900">{{ entry.staffName }}</p>
-                          <p class="text-xs text-slate-500">{{ formatLabel(entry.position) }} · {{ entry.department }}</p>
+                          <p class="font-medium text-slate-900">{{ entry?.staffName }}</p>
+                          <p class="text-xs text-slate-500">{{ formatLabel(entry?.position || 'Staff') }} · {{ entry?.department }}</p>
                         </td>
                         <td class="px-5 py-3 text-sm text-slate-700">
-                          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ formatLabel(entry.shiftType) }}</span>
-                          <p class="mt-1 text-xs text-slate-500">{{ entry.startTime }} - {{ entry.endTime }}</p>
+                          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ formatLabel(entry?.shiftType || 'morning') }}</span>
+                          <p class="mt-1 text-xs text-slate-500">{{ entry?.startTime }} - {{ entry?.endTime }}</p>
                         </td>
-                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatLabel(entry.assignedArea || 'lobby') }}</td>
+                        <td class="px-5 py-3 text-sm text-slate-700">{{ formatLabel(entry?.assignedArea || 'lobby') }}</td>
                         <td class="px-5 py-3 text-sm">
                           <span
                             class="rounded-full px-2.5 py-1 text-xs font-semibold"
                             [ngClass]="{
-                              'bg-yellow-100 text-yellow-700': entry.responseStatus === 'pending',
-                              'bg-emerald-100 text-emerald-700': entry.responseStatus === 'accepted',
-                              'bg-red-100 text-red-700': entry.responseStatus === 'rejected'
+                              'bg-yellow-100 text-yellow-700': entry?.responseStatus === 'pending',
+                              'bg-emerald-100 text-emerald-700': entry?.responseStatus === 'accepted',
+                              'bg-red-100 text-red-700': entry?.responseStatus === 'rejected'
                             }"
                           >
-                            {{ formatLabel(entry.responseStatus || 'pending') }}
+                            {{ formatLabel(entry?.responseStatus || 'pending') }}
                           </span>
                         </td>
                         <td class="px-5 py-3 text-sm">
-                          @if (entry.responseStatus === 'accepted') {
+                          @if (entry?.responseStatus === 'accepted') {
                             @if (getScheduleEntryKeyGrants(entry).length > 0) {
                               <div class="space-y-2">
-                                @for (grant of getScheduleEntryKeyGrants(entry); track grant._id) {
+                                @for (grant of getScheduleEntryKeyGrants(entry); track grant?._id || $index) {
                                   <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-                                    <p class="text-xs font-semibold text-emerald-800">Room {{ grant.room?.roomNumber || 'N/A' }}</p>
-                                    <p class="mt-1 text-[11px] text-emerald-700">Code {{ grant.accessCode }} · {{ grant.device?.deviceId || 'lock' }}</p>
+                                    <p class="text-xs font-semibold text-emerald-800">Room {{ grant?.room?.roomNumber || 'N/A' }}</p>
+                                    <p class="mt-1 text-[11px] text-emerald-700">Code {{ grant?.accessCode }} · {{ grant?.device?.deviceId || 'lock' }}</p>
                                   </div>
                                 }
                                 @if (entry.keyAccessAudit?.reason) {
@@ -476,16 +476,16 @@ const AREA_OPTIONS = [
                               </div>
                             } @else {
                               <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                {{ entry.keyAccessAudit?.reason || 'Accepted, no key generated' }}
+                                {{ entry?.keyAccessAudit?.reason || 'Accepted, no key generated' }}
                               </div>
                             }
-                          } @else if (entry.responseStatus === 'rejected') {
+                          } @else if (entry?.responseStatus === 'rejected') {
                             <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                              {{ entry.keyAccessAudit?.reason || 'No active key' }}
+                              {{ entry?.keyAccessAudit?.reason || 'No active key' }}
                             </div>
                           } @else {
                             <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                              {{ entry.keyAccessAudit?.reason || 'Awaiting response' }}
+                              {{ entry?.keyAccessAudit?.reason || 'Awaiting response' }}
                             </div>
                           }
                         </td>
@@ -619,33 +619,33 @@ const AREA_OPTIONS = [
                   <td colspan="5" class="px-6 py-8 text-center text-slate-600">No staff members found</td>
                 </tr>
               } @else {
-                @for (member of paginatedStaff(); track member._id) {
+                @for (member of paginatedStaff(); track member?._id || $index) {
                   <tr class="border-b border-slate-200 transition hover:bg-slate-50">
                     <td class="px-6 py-4">
                       <div>
-                        <p class="font-medium text-slate-900">{{ member.name }}</p>
-                        <p class="text-sm text-slate-500">{{ member.email }}</p>
-                        <p class="mt-1 text-xs text-slate-400">{{ member.department }}</p>
+                        <p class="font-medium text-slate-900">{{ member?.name }}</p>
+                        <p class="text-sm text-slate-500">{{ member?.email }}</p>
+                        <p class="mt-1 text-xs text-slate-400">{{ member?.department }}</p>
                       </div>
                     </td>
                     <td class="px-6 py-4 text-sm text-slate-600">
-                      <p>{{ formatLabel(member.position) }}</p>
-                      <p class="mt-1 text-xs text-slate-400">{{ formatLabel(member.accessRole) }}</p>
+                      <p>{{ formatLabel(member?.position || 'Staff') }}</p>
+                      <p class="mt-1 text-xs text-slate-400">{{ formatLabel(member?.accessRole || 'staff') }}</p>
                     </td>
                     <td class="px-6 py-4">
                       <div class="flex flex-wrap gap-2">
-                        @for (module of member.allowedModules.slice(0, 3); track module) {
+                        @for (module of member?.allowedModules?.slice(0, 3) || []; track module || $index) {
                           <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             {{ formatLabel(module) }}
                           </span>
                         }
-                        @if (member.allowedModules.length > 3) {
+                        @if (member?.allowedModules && member.allowedModules.length > 3) {
                           <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             +{{ member.allowedModules.length - 3 }}
                           </span>
                         }
                       </div>
-                      @if (member.mustChangePassword) {
+                      @if (member?.mustChangePassword) {
                         <p class="mt-2 text-xs font-medium text-orange-600">Password change pending</p>
                       }
                     </td>
@@ -653,12 +653,12 @@ const AREA_OPTIONS = [
                       <span
                         class="rounded-full px-3 py-1 text-xs font-medium"
                         [ngClass]="{
-                          'bg-emerald-100 text-emerald-700': member.status === 'active',
-                          'bg-yellow-100 text-yellow-700': member.status === 'on-leave',
-                          'bg-red-100 text-red-700': member.status === 'inactive'
+                          'bg-emerald-100 text-emerald-700': member?.status === 'active',
+                          'bg-yellow-100 text-yellow-700': member?.status === 'on-leave',
+                          'bg-red-100 text-red-700': member?.status === 'inactive'
                         }"
                       >
-                        {{ formatLabel(member.status) }}
+                        {{ formatLabel(member?.status || 'active') }}
                       </span>
                     </td>
                     <td class="px-6 py-4 text-sm">
@@ -666,7 +666,7 @@ const AREA_OPTIONS = [
                         <button (click)="openOperationsDrawer(member)" class="font-medium text-indigo-600 hover:text-indigo-700">Operations</button>
                         <button (click)="editStaff(member)" class="font-medium text-blue-600 hover:text-blue-700">Edit</button>
                         <button (click)="resetPassword(member)" class="font-medium text-orange-600 hover:text-orange-700">Reset Access</button>
-                        <button (click)="deleteStaff(member._id)" class="font-medium text-red-600 hover:text-red-700">Delete</button>
+                        <button (click)="deleteStaff(member?._id)" class="font-medium text-red-600 hover:text-red-700">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -848,7 +848,8 @@ const AREA_OPTIONS = [
         </div>
       }
 
-      @if (activeView() === 'keys' && isHotelAdmin()) {
+      @if (activeView() === 'keys') {
+        @if (isHotelAdmin()) {
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-[360px,1fr]">
           <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-5">
@@ -958,13 +959,13 @@ const AREA_OPTIONS = [
 
               @if (isLoadingKeyAccess()) {
                 <div class="py-10 text-center text-sm text-slate-500">Loading key access data…</div>
-              } @else if (activeKeyGrants().length === 0) {
+              } @else if (visibleKeyGrants().length === 0) {
                 <div class="rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">
                   No active staff keys issued yet.
                 </div>
               } @else {
                 <div class="mt-5 space-y-3">
-                  @for (grant of activeKeyGrants(); track grant._id) {
+                  @for (grant of visibleKeyGrants(); track grant._id) {
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                       <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div>
@@ -1016,6 +1017,51 @@ const AREA_OPTIONS = [
             </div>
           </div>
         </div>
+        } @else {
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">My Electronic Keys</h2>
+              <p class="mt-1 text-sm text-slate-600">
+                Active smart-lock access currently assigned to your staff account.
+              </p>
+            </div>
+            <button
+              (click)="loadKeyAccessData()"
+              class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Refresh
+            </button>
+          </div>
+
+          @if (isLoadingKeyAccess()) {
+            <div class="py-10 text-center text-sm text-slate-500">Loading your key access…</div>
+          } @else if (visibleKeyGrants().length === 0) {
+            <div class="mt-5 rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">
+              No active room keys are assigned to your account right now.
+            </div>
+          } @else {
+            <div class="mt-5 space-y-3">
+              @for (grant of visibleKeyGrants(); track grant._id) {
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p class="font-semibold text-slate-900">Room {{ grant.room?.roomNumber || 'N/A' }}</p>
+                  <p class="mt-1 text-sm text-slate-600">Lock {{ grant.device?.deviceId || 'N/A' }}</p>
+                  <p class="mt-2 text-sm text-slate-700">
+                    Code:
+                    <span class="rounded bg-white px-2 py-1 font-mono text-slate-900 shadow-sm">{{ grant.accessCode || 'Issued' }}</span>
+                  </p>
+                  <p class="mt-2 text-xs text-slate-500">
+                    {{ formatDateTime(grant.validFrom) }} to {{ formatDateTime(grant.validUntil) }}
+                  </p>
+                  @if (grant.metadata?.notes) {
+                    <p class="mt-2 text-xs text-slate-500">{{ grant.metadata?.notes }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+        }
       }
 
       @if (activeView() === 'team' && showOperationsDrawer()) {
@@ -1450,13 +1496,13 @@ export class HotelStaffComponent implements OnInit {
     this.loadStaff();
     if (this.isHotelAdmin()) {
       this.loadSchedule();
-      this.loadKeyAccessData();
     }
+    this.loadKeyAccessData();
   }
 
   setActiveView(view: StaffManagementView): void {
     this.activeView.set(view);
-    if (view === 'keys' && this.isHotelAdmin()) {
+    if (view === 'keys') {
       this.loadKeyAccessData();
     }
     if (view === 'activity' && !this.selectedStaff() && this.filteredStaff().length > 0) {
@@ -1476,9 +1522,7 @@ export class HotelStaffComponent implements OnInit {
           const staff = response.data.map((member: any) => this.normalizeStaff(member));
           this.staff.set(staff);
           this.filterStaff();
-          if (this.isHotelAdmin()) {
-            this.loadKeyAccessData();
-          }
+          this.loadKeyAccessData();
           return;
         }
 
@@ -1494,40 +1538,52 @@ export class HotelStaffComponent implements OnInit {
   }
 
   loadKeyAccessData(): void {
-    if (!this.isHotelAdmin()) {
+    this.isLoadingKeyAccess.set(true);
+    if (this.isHotelAdmin()) {
+      this.hotelService.getStaffKeyAccessWorkspaceData().subscribe({
+        next: (workspaceResponse: any) => {
+          this.isLoadingKeyAccess.set(false);
+
+          if (workspaceResponse.status === 'success' && workspaceResponse.data) {
+            this.contactlessRooms.set(
+              Array.isArray(workspaceResponse.data.contactlessRooms)
+                ? workspaceResponse.data.contactlessRooms.map((room: any) => ({
+                    _id: room._id,
+                    roomNumber: room.roomNumber,
+                    roomType: room.roomType,
+                    accessMode: room.accessMode || 'smart_lock',
+                    smartLockDevice: room.smartLockDevice
+                  }))
+                : []
+            );
+            this.keyAccessGrants.set(
+              Array.isArray(workspaceResponse.data.grants) ? workspaceResponse.data.grants : []
+            );
+            return;
+          }
+
+          this.contactlessRooms.set([]);
+          this.keyAccessGrants.set([]);
+        },
+        error: (error: any) => {
+          this.isLoadingKeyAccess.set(false);
+          console.error('Error loading staff key access workspace:', error);
+          this.contactlessRooms.set([]);
+          this.keyAccessGrants.set([]);
+        }
+      });
       return;
     }
 
-    this.isLoadingKeyAccess.set(true);
-    this.hotelService.getStaffKeyAccessWorkspaceData().subscribe({
-      next: (workspaceResponse: any) => {
+    this.contactlessRooms.set([]);
+    this.hotelService.getSmartAccessGrants('staff', 'active').subscribe({
+      next: (response: any) => {
         this.isLoadingKeyAccess.set(false);
-
-        if (workspaceResponse.status === 'success' && workspaceResponse.data) {
-          this.contactlessRooms.set(
-            Array.isArray(workspaceResponse.data.contactlessRooms)
-              ? workspaceResponse.data.contactlessRooms.map((room: any) => ({
-                  _id: room._id,
-                  roomNumber: room.roomNumber,
-                  roomType: room.roomType,
-                  accessMode: room.accessMode || 'smart_lock',
-                  smartLockDevice: room.smartLockDevice
-                }))
-              : []
-          );
-          this.keyAccessGrants.set(
-            Array.isArray(workspaceResponse.data.grants) ? workspaceResponse.data.grants : []
-          );
-          return;
-        }
-
-        this.contactlessRooms.set([]);
-        this.keyAccessGrants.set([]);
+        this.keyAccessGrants.set(Array.isArray(response?.data) ? response.data : []);
       },
       error: (error: any) => {
         this.isLoadingKeyAccess.set(false);
-        console.error('Error loading staff key access workspace:', error);
-        this.contactlessRooms.set([]);
+        console.error('Error loading staff key grants:', error);
         this.keyAccessGrants.set([]);
       }
     });
@@ -1544,6 +1600,19 @@ export class HotelStaffComponent implements OnInit {
 
   activeKeyGrants(): SmartAccessGrant[] {
     return this.keyAccessGrants().filter((grant) => grant.status === 'active');
+  }
+
+  visibleKeyGrants(): SmartAccessGrant[] {
+    if (this.isHotelAdmin()) {
+      return this.activeKeyGrants();
+    }
+
+    const currentStaffId = this.getCurrentStaffMemberId();
+    if (!currentStaffId) {
+      return [];
+    }
+
+    return this.activeKeyGrants().filter((grant) => grant.subjectStaff?._id?.toString?.() === currentStaffId);
   }
 
   getScheduleEntryKeyGrants(entry: GeneratedScheduleEntry): SmartAccessGrant[] {
@@ -2218,6 +2287,20 @@ export class HotelStaffComponent implements OnInit {
 
   countPrivilegedStaff(): number {
     return this.staff().filter((member) => ['admin', 'operations'].includes(member.accessRole)).length;
+  }
+
+  getCurrentStaffMemberId(): string | null {
+    const user = this.authService.getCurrentUser();
+    const userId = user?._id?.toString?.() || null;
+    if (!user) {
+      return null;
+    }
+
+    const matchedStaff = this.staff().find((member) =>
+      member._id?.toString?.() === userId || (!!user.email && member.email?.toLowerCase() === user.email.toLowerCase())
+    );
+
+    return matchedStaff?._id?.toString?.() || userId;
   }
 
   isHotelAdmin(): boolean {

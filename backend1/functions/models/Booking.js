@@ -81,6 +81,109 @@ const BookingSchema = new Schema({
     enabled: {
       type: Boolean,
       default: false
+    },
+    tuyaIdentity: {
+      provider: String,
+      subjectType: String,
+      localId: String,
+      externalKey: String,
+      nickName: String,
+      contact: String,
+      displayName: String,
+      bookingNumber: String,
+      tuyaUserId: String,
+      ttlockUserId: String,
+      unlockSn: Number,
+      unlockType: String,
+      syncState: String,
+      lastSyncedAt: Date
+    }
+  },
+  identityVerification: {
+    session: {
+      type: Schema.Types.ObjectId,
+      ref: 'IdentityVerificationSession',
+      default: null
+    },
+    bookingReference: String,
+    provider: {
+      type: String,
+      default: 'mock'
+    },
+    status: {
+      type: String,
+      enum: ['not_required', 'pending', 'submitted', 'verified', 'manual_review', 'rejected'],
+      default: 'not_required'
+    },
+    fallbackRequired: {
+      type: Boolean,
+      default: false
+    },
+    qrSessionToken: String,
+    qrSessionExpiresAt: Date,
+    reviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'Staff',
+      default: null
+    },
+    reviewedAt: Date,
+    approvedAt: Date,
+    rejectedAt: Date,
+    lastSubmittedAt: Date,
+    failureReason: String,
+    extractedIdentity: {
+      fullName: String,
+      dateOfBirth: String,
+      documentNumber: String,
+      nationality: String,
+      issuingCountry: String,
+      expirationDate: String,
+      address: String,
+      gender: String,
+      issuingState: String,
+      placeOfBirth: String
+    },
+    document: {
+      idType: String,
+      idNumber: String,
+      idFrontImage: String,
+      idBackImage: String,
+      faceImage: String,
+      issuingCountry: String,
+      externalSessionId: String
+    },
+    checks: {
+      ocr: {
+        status: String,
+        extractedName: String,
+        extractedDob: String,
+        confidence: Number
+      },
+      faceMatch: {
+        status: String,
+        score: Number,
+        threshold: Number
+      },
+      liveness: {
+        status: String,
+        score: Number,
+        threshold: Number,
+        videoUrl: String
+      },
+      aml: {
+        status: String,
+        score: Number,
+        threshold: Number,
+        riskScore: Number
+      },
+      ip: {
+        status: String,
+        score: Number,
+        threshold: Number,
+        ipAddress: String,
+        location: String,
+        isProxy: Boolean
+      }
     }
   },
   roomServiceOrders: [{

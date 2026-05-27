@@ -13,15 +13,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Load environment variables
-dotenv.config({ path: path.join(__dirname, 'backend/functions/.env') });
+dotenv.config({ path: path.join(__dirname, 'backend1/functions/.env') });
 
 console.log('🚀 Starting MarketHub Backend Server...');
 console.log(`📁 Working directory: ${process.cwd()}`);
 console.log(`🔧 NODE_ENV: ${process.env.NODE_ENV || 'development'}`);
 console.log(`🔌 PORT: ${process.env.PORT || 5001}`);
+console.log(`🆔 IDENTITY_PROVIDER: ${process.env.IDENTITY_PROVIDER || 'mock'}`);
 
 // Import and run the backend server
-import(path.join(__dirname, 'backend/functions/server.js'))
+import(path.join(__dirname, 'backend1/functions/server.js'))
   .then(() => {
     console.log('✅ Backend server module loaded successfully');
   })

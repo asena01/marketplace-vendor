@@ -4,6 +4,7 @@ import Menu from '../models/Menu.js';
 import RestaurantSettings from '../models/RestaurantSettings.js';
 import RestaurantOrder from '../models/RestaurantOrder.js';
 import User from '../models/User.js';
+import { emitOrderUpdate } from '../services/chatSocketService.js';
 
 const router = express.Router();
 
@@ -638,31 +639,43 @@ router.put('/:restaurantId/orders/:orderId/status', async (req, res) => {
     const { restaurantId, orderId } = req.params;
     const { status } = req.body;
     const vendorId = req.headers['x-vendor-id'] || req.query.vendorId;
+    const userId = req.query.userId;
 
-    // Validate vendor authorization
-    if (!vendorId || vendorId !== restaurantId) {
-      console.warn('⚠️ Unauthorized attempt to update order status');
-      return res.status(403).json({
-        success: false,
-        message: 'Unauthorized: You can only update your own restaurant orders'
-      });
-    }
-
-    // Validate status
-    const validStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'];
-    if (!status || !validStatuses.includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Invalid status. Must be one of: ${validStatuses.join(', ')}`
-      });
-    }
-
-    // Find and update order
+    // Find order first to check authorization
     const order = await RestaurantOrder.findById(orderId);
     if (!order) {
       return res.status(404).json({
         success: false,
         message: 'Order not found'
+      });
+    }
+
+    // Validate authorization (either vendor or the customer who placed the order)
+    const isVendor = vendorId && vendorId === restaurantId;
+    const isCustomer = userId && order.customerId && order.customerId.toString() === userId;
+
+    if (!isVendor && !isCustomer) {
+      console.warn('⚠️ Unauthorized attempt to update order status');
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: You can only update your own orders'
+      });
+    }
+
+    // Customer can only mark as delivered
+    if (isCustomer && !isVendor && status !== 'delivered') {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: Customers can only mark orders as delivered'
+      });
+    }
+
+    // Validate status
+    const validStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'dispatched', 'on_the_way', 'delivered', 'cancelled'];
+    if (!status || !validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Must be one of: ${validStatuses.join(', ')}`
       });
     }
 
@@ -678,25 +691,34 @@ router.put('/:restaurantId/orders/:orderId/status', async (req, res) => {
     const previousStatus = order.status;
     order.status = status;
     order.updatedAt = new Date();
+    const now = new Date();
 
-    // If order is delivered, set completedAt timestamp
-    if (status === 'delivered' && !order.completedAt) {
-      order.completedAt = new Date();
+    // Set transition timestamps
+    if (status === 'preparing' && !order.prepStartTime) {
+      order.prepStartTime = now;
+    } else if (status === 'ready' && !order.readyAt) {
+      order.readyAt = now;
+    } else if (status === 'dispatched' && !order.dispatchedAt) {
+      order.dispatchedAt = now;
+      order.deliveryStartTime = now;
+    } else if (status === 'on_the_way' && !order.deliveryStartTime) {
+      order.deliveryStartTime = now;
+    } else if (status === 'delivered' && !order.deliveredAt) {
+      order.deliveredAt = now;
+      order.completedAt = now;
     }
 
     await order.save();
+
+    // Emit real-time update
+    emitOrderUpdate(order);
 
     console.log(`✅ Order ${orderId} status updated: ${previousStatus} → ${status}`);
 
     res.status(200).json({
       success: true,
       message: `Order status updated to ${status}`,
-      data: {
-        _id: order._id,
-        status: order.status,
-        previousStatus,
-        updatedAt: order.updatedAt
-      }
+      data: order
     });
   } catch (error) {
     console.error('Error updating order status:', error);

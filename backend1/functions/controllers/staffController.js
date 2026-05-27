@@ -6,7 +6,7 @@ import Room from "../models/Room.js";
 import SmartAccessGrant from "../models/SmartAccessGrant.js";
 import { randomBytes } from "crypto";
 import { sendStaffWelcomeEmail } from "../services/emailService.js";
-import tuyaSmartLockService from "../services/tuyaSmartLockService.js";
+import SmartLockService from "../services/smartLockService.js";
 
 const buildTemporaryPassword = () => `HTL-${randomBytes(4).toString("hex").toUpperCase()}`;
 
@@ -31,10 +31,10 @@ const resolveEligibleKeyRooms = async (hotelId, entry) => {
   };
 
   if (entry.assignedArea === "guest-rooms") {
-    return Room.find(roomFilter).populate("smartLockDevice", "deviceId tuyaDeviceId status");
+    return Room.find(roomFilter).populate("smartLockDevice", "deviceId tuyaDeviceId ttlockDeviceId status");
   }
 
-  return Room.find(roomFilter).populate("smartLockDevice", "deviceId tuyaDeviceId status");
+  return Room.find(roomFilter).populate("smartLockDevice", "deviceId tuyaDeviceId ttlockDeviceId status");
 };
 
 const revokeScheduleEntrySmartAccess = async (hotelId, scheduleId, entryId) => {
@@ -44,12 +44,12 @@ const revokeScheduleEntrySmartAccess = async (hotelId, scheduleId, entryId) => {
     scheduleEntryId: entryId,
     subjectType: "staff",
     status: "active"
-  }).populate("device", "deviceId tuyaDeviceId");
+  }).populate("device", "deviceId tuyaDeviceId ttlockDeviceId");
 
   for (const grant of grants) {
-    const tuyaDeviceId = grant.device?.tuyaDeviceId || grant.device?.deviceId;
-    if (tuyaDeviceId && grant.accessCode) {
-      await tuyaSmartLockService.removeTemporaryAccess(tuyaDeviceId, grant.accessCode);
+    const smartLockTarget = grant.device?.tuyaDeviceId || grant.device?.ttlockDeviceId || grant.device?.deviceId;
+    if (smartLockTarget && grant.accessCode) {
+      await SmartLockService.removeTemporaryAccess(smartLockTarget, grant.accessCode);
     }
     grant.status = "revoked";
     grant.revokedAt = new Date();
@@ -135,13 +135,13 @@ const issueScheduleEntrySmartAccess = async (hotelId, schedule, entry) => {
     }
 
     const accessCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const tuyaDeviceId = device.tuyaDeviceId || device.deviceId;
+    const smartLockTarget = device.tuyaDeviceId || device.ttlockDeviceId || device.deviceId;
     const expiresIn = Math.max(300, Math.floor((validUntil.getTime() - Date.now()) / 1000));
 
     let deviceProvisioned = false;
-    if (tuyaDeviceId) {
-      const provisionResult = await tuyaSmartLockService.addTemporaryAccess(
-        tuyaDeviceId,
+    if (smartLockTarget) {
+      const provisionResult = await SmartLockService.addTemporaryAccess(
+        smartLockTarget,
         entry.staffName || "Staff",
         accessCode,
         expiresIn
@@ -178,10 +178,10 @@ const issueScheduleEntrySmartAccess = async (hotelId, schedule, entry) => {
     status: createdGrants.length > 0 ? "generated" : "not-generated",
     reason: createdGrants.length > 0
       ? (provisioningFailed
-          ? "Some Tuya provisioning requests failed. Review generated keys below."
+          ? "Some provisioning requests failed. Review generated keys below."
           : "Electronic keys generated successfully.")
       : (provisioningFailed
-          ? "Tuya provisioning failed for all eligible smart locks."
+          ? "Provisioning failed for all eligible smart locks."
           : "No smart-lock grants could be generated."),
     generatedAt: new Date(),
     revokedAt: null,
@@ -962,12 +962,12 @@ const deleteStaffScheduleWeek = async (req, res) => {
       scheduleId,
       subjectType: "staff",
       status: "active"
-    }).populate("device", "deviceId tuyaDeviceId");
+    }).populate("device", "deviceId tuyaDeviceId ttlockDeviceId");
 
     for (const grant of activeGrants) {
-      const tuyaDeviceId = grant.device?.tuyaDeviceId || grant.device?.deviceId;
-      if (tuyaDeviceId && grant.accessCode) {
-        await tuyaSmartLockService.removeTemporaryAccess(tuyaDeviceId, grant.accessCode);
+      const smartLockTarget = grant.device?.tuyaDeviceId || grant.device?.ttlockDeviceId || grant.device?.deviceId;
+      if (smartLockTarget && grant.accessCode) {
+        await SmartLockService.removeTemporaryAccess(smartLockTarget, grant.accessCode);
       }
       grant.status = "revoked";
       grant.revokedAt = new Date();

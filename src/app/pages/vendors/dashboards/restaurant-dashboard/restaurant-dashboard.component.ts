@@ -196,7 +196,8 @@ export class RestaurantDashboardComponent implements OnInit {
     this.activatedRoute.firstChild?.params.subscribe(() => {
       const firstChild = this.activatedRoute.firstChild;
       if (firstChild) {
-        this.currentRoute.set(firstChild.component?.name || 'dashboard');
+        const component: any = firstChild.component;
+        this.currentRoute.set(component?.name || 'dashboard');
       }
     });
   }

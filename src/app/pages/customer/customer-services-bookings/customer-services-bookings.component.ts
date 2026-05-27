@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterModule } from '@angular/router';
 import { CustomerService } from '../../../services/customer.service';
 
 interface ServiceBooking {
@@ -15,15 +16,26 @@ interface ServiceBooking {
   location: string;
 }
 
+import { CustomerDashboardService } from '../../../services/customer-dashboard.service';
+
 @Component({
   selector: 'app-customer-services-bookings',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, RouterModule],
   template: `
     <div class="space-y-8">
       @if (viewMode() === 'list') {
         <!-- Enhanced Summary Section -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 group hover:shadow-md transition-all cursor-pointer" routerLink="/services">
+            <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+              <mat-icon>add_task</mat-icon>
+            </div>
+            <div>
+              <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest leading-tight">New Booking</p>
+              <p class="text-sm font-black text-blue-600 mt-0.5">Explore Services</p>
+            </div>
+          </div>
           <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 group hover:shadow-md transition-all">
             <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <mat-icon>miscellaneous_services</mat-icon>
@@ -330,9 +342,13 @@ export class CustomerServicesBookingsComponent implements OnInit {
   viewMode = signal<'list' | 'details'>('list');
   selectedBooking = signal<ServiceBooking | null>(null);
 
-  constructor(private customerService: CustomerService) {}
+  constructor(
+    private customerService: CustomerService,
+    private dashboardService: CustomerDashboardService
+  ) {}
 
   ngOnInit(): void {
+    this.dashboardService.pageTitle.set('Amenity Bookings');
     this.loadServiceBookings();
   }
 

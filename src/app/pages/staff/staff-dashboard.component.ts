@@ -86,6 +86,7 @@ export class StaffDashboardComponent implements OnInit {
       items.push({ label: 'My Schedule', route: '/staff-dashboard/my-schedule' });
       items.push({ label: 'My Tasks', route: '/staff-dashboard/my-tasks' });
       items.push({ label: 'Timesheet', route: '/staff-dashboard/timesheet' });
+      items.push({ label: 'Access & Keys', route: '/staff-dashboard/access' });
       items.push({ label: 'Profile', route: '/staff-dashboard/profile' });
       return items;
     }
@@ -112,9 +113,7 @@ export class StaffDashboardComponent implements OnInit {
 
     items.push({ label: 'Timesheet', route: '/staff-dashboard/timesheet' });
 
-    if (user?.permissions?.canManageBookings || user?.permissions?.canManageOrders || user?.permissions?.canHandleMaintenance) {
-      items.push({ label: 'Access Overview', route: '/staff-dashboard/access' });
-    }
+    items.push({ label: 'Access & Keys', route: '/staff-dashboard/access' });
 
     items.push({ label: 'Profile', route: '/staff-dashboard/profile' });
 

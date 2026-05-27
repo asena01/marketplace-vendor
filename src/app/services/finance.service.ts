@@ -48,7 +48,7 @@ export interface FinanceData {
 })
 export class FinanceService {
   //private apiUrl = 'http://localhost:5001/finance';
-  private apiUrl = 'https://api-qpczzmaezq-uc.a.run.app/finance';
+  private apiUrl = 'https://finsmart-track.onrender.com/finance';
   constructor(private http: HttpClient) {}
 
   /**

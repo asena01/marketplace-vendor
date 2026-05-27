@@ -863,7 +863,7 @@ type HotelAdminTab = 'overview' | 'bookings' | 'rooms' | 'staff' | 'devices' | '
           <div class="absolute top-0 right-0 flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl">
             <div class="flex items-center justify-between border-b border-sky-100 bg-sky-50 px-6 py-5">
               <div>
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">Device Logs</p>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">SmartLocks / Devices Logs</p>
                 <h3 class="mt-1 text-xl font-black tracking-tight text-slate-900">
                   {{ selectedLogDevice()?.name || 'Device Activity' }}
                 </h3>
@@ -906,52 +906,35 @@ type HotelAdminTab = 'overview' | 'bookings' | 'rooms' | 'staff' | 'devices' | '
 
             <div class="flex-1 overflow-y-auto px-6 py-5">
               @if (logsLoading()) {
-                <p class="text-sm font-semibold text-slate-500">Loading device logs...</p>
+                <p class="text-sm font-semibold text-slate-500">Loading logs...</p>
               } @else if (deviceLogs().length === 0) {
                 <div class="rounded-2xl bg-slate-50 px-5 py-6 text-sm font-medium text-slate-500">
                   {{ deviceLogsMessage() || 'No logs available for this device.' }}
                 </div>
-              } @else if (isDoorActivityDevice(selectedLogDevice())) {
-                <div class="space-y-3">
-                  @for (period of getPaginatedDoorOccupancySessions(); track $index) {
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-                      <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <p class="text-sm font-bold text-slate-900">
-                            Estimated in-room stay
-                          </p>
-                          <p class="mt-1 text-xs font-medium text-slate-600">
-                            Entered / door closed: {{ formatLogTimestamp(period.enterTime) }}
-                          </p>
-                          <p class="mt-1 text-xs font-medium text-slate-600">
-                            Next door activity: {{ period.exitTime ? formatLogTimestamp(period.exitTime) : 'No later door event yet' }}
-                          </p>
-                          <p class="mt-1 text-xs font-medium text-slate-500">
-                            Best guess based on previous close event and next open event.
-                          </p>
-                        </div>
-                        <div class="text-xs font-semibold text-slate-500">
-                          {{ getDoorOccupancyDurationLabel(period.enterTime, period.exitTime) }}
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
               } @else {
-                <div class="space-y-3">
-                  @for (log of getPaginatedRawLogs(); track $index) {
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-                      <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <p class="text-sm font-bold text-slate-900">{{ log.code || 'event' }}</p>
-                          <p class="mt-1 text-xs font-medium text-slate-500">{{ formatLogValue(log.value) }}</p>
-                        </div>
-                        <div class="text-xs text-slate-500">
-                          {{ formatLogTimestamp(log.event_time || log.time || log.timestamp) }}
-                        </div>
-                      </div>
-                    </div>
-                  }
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3 text-left font-bold text-slate-900 uppercase tracking-wider">Status</th>
+                        <th class="px-4 py-3 text-left font-bold text-slate-900 uppercase tracking-wider">Time Records Displayed Date</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      @for (log of getPaginatedRawLogs(); track $index) {
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold" [ngClass]="getLogStatusClass(log.value)">
+                              {{ formatLogValue(log.value) }}
+                            </span>
+                          </td>
+                          <td class="px-4 py-4 text-slate-600 font-medium">
+                            {{ formatLogTimestamp(log.event_time || log.time || log.timestamp) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
                 </div>
               }
             </div>
@@ -1495,7 +1478,7 @@ export class AdminHotelDetailComponent implements OnInit {
 
   openDeviceLogs(device: any): void {
     const hotelId = this.currentHotelId();
-    const deviceId = device?.tuyaDeviceId || device?.deviceId;
+    const deviceId = device?.ttlockDeviceId || device?.tuyaDeviceId || device?.deviceId;
     if (!hotelId || !deviceId) {
       this.securityError.set('Device logs are unavailable because the device identifier is missing.');
       return;
@@ -1555,17 +1538,17 @@ export class AdminHotelDetailComponent implements OnInit {
   }
 
   formatLogValue(value: any): string {
-    if (typeof value === 'string') {
-      return value;
-    }
-    if (typeof value === 'number' || typeof value === 'boolean') {
-      return String(value);
-    }
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return 'Event value unavailable';
-    }
+    const val = String(value).toLowerCase();
+    if (val === 'true') return 'On';
+    if (val === 'false') return 'Off';
+    return String(value);
+  }
+
+  getLogStatusClass(value: any): string {
+    const val = String(value).toLowerCase();
+    if (val === 'true') return 'bg-green-100 text-green-700';
+    if (val === 'false') return 'bg-red-100 text-red-700';
+    return 'bg-slate-100 text-slate-700';
   }
 
   isDoorActivityDevice(device: any): boolean {

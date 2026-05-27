@@ -49,24 +49,24 @@ import { HotelService } from '../../services/hotel.service';
 
           <!-- Smart Lock Access Section -->
           <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
-            <div class="mb-8 pb-6 border-b border-slate-200">
+            <!--<div class="mb-8 pb-6 border-b border-slate-200">
               <h2 class="text-3xl font-bold text-slate-900 flex items-center gap-2">
                 <span>🔑</span> Smart Lock Room Access
               </h2>
               <p class="text-slate-600 mt-2">Use any of the methods below to unlock your room</p>
-            </div>
+            </div>-->
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
               <!-- Method 1: QR Code -->
               <div class="space-y-4">
-                <div class="flex items-center gap-2 mb-4">
+                <!--<div class="flex items-center gap-2 mb-4">
                   <div class="bg-purple-100 rounded-full w-8 h-8 flex items-center justify-center">
                     <span class="text-purple-600 font-bold">1</span>
                   </div>
                   <h3 class="text-xl font-bold text-slate-900">QR Code Scan</h3>
-                </div>
+                </div>-->
 
-                <div class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-lg p-8 border-2 border-purple-200">
+                <!--<div class="bg-gradient-to-br from-slate-50 to-slate-100 rounded-lg p-8 border-2 border-purple-200">
                   @if (smartLockAccess()?.qrCode) {
                     <img
                       [src]="smartLockAccess()?.qrCode"
@@ -78,9 +78,9 @@ import { HotelService } from '../../services/hotel.service';
                       <span class="text-slate-600">QR code not available</span>
                     </div>
                   }
-                </div>
+                </div>-->
 
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <!--<div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <p class="text-sm text-blue-900">
                     <strong>📱 How to use:</strong> Open the unlock page on your phone and scan this QR code to automatically unlock your room.
                   </p>
@@ -92,11 +92,11 @@ import { HotelService } from '../../services/hotel.service';
                   class="block bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg text-center transition"
                 >
                   🔗 Open Unlock Page
-                </a>
+                </a>-->
               </div>
 
               <!-- Method 2: Access Token -->
-              <div class="space-y-4">
+              <!--<div class="space-y-4">
                 <div class="flex items-center gap-2 mb-4">
                   <div class="bg-blue-100 rounded-full w-8 h-8 flex items-center justify-center">
                     <span class="text-blue-600 font-bold">2</span>
@@ -122,14 +122,14 @@ import { HotelService } from '../../services/hotel.service';
                     <strong>🔐 How to use:</strong> Visit the unlock page and paste this token to unlock your room digitally.
                   </p>
                 </div>
-              </div>
+              </div>-->
             </div>
 
             <!-- Divider -->
             <div class="my-8 border-t-2 border-slate-200"></div>
 
             <!-- Method 3: Backup PIN -->
-            <div class="space-y-4">
+            <!--<div class="space-y-4">
               <div class="flex items-center gap-2 mb-4">
                 <div class="bg-yellow-100 rounded-full w-8 h-8 flex items-center justify-center">
                   <span class="text-yellow-600 font-bold">3</span>
@@ -160,7 +160,7 @@ import { HotelService } from '../../services/hotel.service';
                   </p>
                 </div>
               </div>
-            </div>
+            </div>-->
           </div>
 
           <!-- Important Information -->

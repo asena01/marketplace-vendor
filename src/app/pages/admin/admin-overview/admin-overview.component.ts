@@ -1,20 +1,53 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { AdminService } from '../../../services/admin.service';
 
 @Component({
   selector: 'app-admin-overview',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="space-y-6">
       <!-- Page Header -->
-      <div class="flex items-center gap-3 mb-8">
-        <span class="material-icons text-4xl text-blue-600">dashboard</span>
-        <div>
-          <h2 class="text-3xl font-bold text-gray-800">Dashboard Overview</h2>
-          <p class="text-gray-600">System statistics and key metrics</p>
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div class="flex items-center gap-3">
+          <span class="material-icons text-4xl text-blue-600">dashboard</span>
+          <div>
+            <h2 class="text-3xl font-bold text-gray-800">Dashboard Overview</h2>
+            <p class="text-gray-600">System statistics and key metrics</p>
+          </div>
+        </div>
+
+        <!-- Date Range Filter -->
+        <div class="flex items-center gap-2 bg-white p-3 rounded-lg shadow-sm border border-gray-100">
+          <div class="flex flex-col">
+            <label class="text-[10px] font-bold text-gray-400 uppercase">From</label>
+            <input 
+              type="date" 
+              [ngModel]="startDate()" 
+              (ngModelChange)="startDate.set($event); loadStats()"
+              class="text-sm border-none focus:ring-0 p-0"
+            >
+          </div>
+          <div class="w-px h-8 bg-gray-200 mx-2"></div>
+          <div class="flex flex-col">
+            <label class="text-[10px] font-bold text-gray-400 uppercase">To</label>
+            <input 
+              type="date" 
+              [ngModel]="endDate()" 
+              (ngModelChange)="endDate.set($event); loadStats()"
+              class="text-sm border-none focus:ring-0 p-0"
+            >
+          </div>
+          <button 
+            (click)="clearFilters()"
+            class="ml-2 p-2 text-gray-400 hover:text-gray-600"
+            title="Clear Filters"
+          >
+            <span class="material-icons text-sm">close</span>
+          </button>
         </div>
       </div>
 
@@ -188,10 +221,18 @@ export class AdminOverviewComponent implements OnInit {
   });
   isLoading = signal(true);
   error = signal('');
+  startDate = signal<string>('');
+  endDate = signal<string>('');
 
   constructor(private adminService: AdminService) {}
 
   ngOnInit(): void {
+    this.loadStats();
+  }
+
+  clearFilters(): void {
+    this.startDate.set('');
+    this.endDate.set('');
     this.loadStats();
   }
 
@@ -200,7 +241,7 @@ export class AdminOverviewComponent implements OnInit {
     this.error.set('');
 
     forkJoin({
-      stats: this.adminService.getStats(),
+      stats: this.adminService.getStats(this.startDate(), this.endDate()),
       hotels: this.adminService.getVendors(1, 500, { vendorType: 'hotel' })
     }).subscribe({
       next: ({ stats, hotels }) => {

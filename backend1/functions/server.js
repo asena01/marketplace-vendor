@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -59,13 +60,14 @@ import Booking from './models/Booking.js';
 import HotelAmenityService from './models/HotelAmenityService.js';
 import { syncExpiredBookings, addRoomServiceOrder } from './controllers/bookingsController.js';
 import { initializeChatSocket } from './services/chatSocketService.js';
+import { initializeSmartLockBellSocket } from './services/smartLockBellSocketService.js';
+import { setDeviceControllerIo } from './controllers/deviceController.js';
 // Service Provider Dashboard Routes
 import serviceProviderRoutes from './routes/serviceProviders.js';
 import appointmentRoutes from './routes/appointments.js';
 import serviceStaffRoutes from './routes/serviceStaff.js';
 
-// Load environment variables
-dotenv.config();
+// Load environment variables moved to the top
 
 const app = express();
 const server = createServer(app);
@@ -723,7 +725,9 @@ app.use((req, res) => {
 });
 
 // Start server
-initializeChatSocket(server, corsOptions);
+const io = initializeChatSocket(server, corsOptions);
+initializeSmartLockBellSocket(io);
+setDeviceControllerIo(io);
 
 server.listen(PORT, () => {
   console.log(`🚀 MarketHub Backend running on http://localhost:${PORT}`);

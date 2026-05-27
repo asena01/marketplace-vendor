@@ -19,7 +19,7 @@ import { HotelService } from '../../services/hotel.service';
             </div>
             <div>
               <h1 class="text-3xl font-bold">Room Unlock</h1>
-              <p class="text-purple-100">Use your booking code to unlock your room</p>
+              <p class="text-purple-100">Use your phone or your 10-digit door PIN to unlock your room</p>
             </div>
           </div>
         </div>
@@ -82,9 +82,9 @@ import { HotelService } from '../../services/hotel.service';
 
             <!-- Fallback Option -->
             <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-8">
-              <h3 class="font-bold text-yellow-900 mb-4">🔒 Use Backup PIN Code</h3>
+              <h3 class="font-bold text-yellow-900 mb-4">🔒 Use Door PIN</h3>
               <p class="text-sm text-yellow-800 mb-4">
-                If the digital unlock isn't working, you can use the PIN code to unlock your room manually.
+                If the phone unlock is not working, you can still use the 10-digit door PIN on the keypad.
               </p>
               <form (ngSubmit)="unlockWithPin()" class="space-y-4">
                 <div>
@@ -102,8 +102,8 @@ import { HotelService } from '../../services/hotel.service';
                     [(ngModel)]="pinCode"
                     name="pinCode"
                     type="password"
-                    placeholder="Enter 4-digit PIN"
-                    maxlength="4"
+                    placeholder="Enter 10-digit door PIN"
+                    maxlength="10"
                     class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-600 text-center text-2xl tracking-widest"
                   />
                 </div>
@@ -128,30 +128,25 @@ import { HotelService } from '../../services/hotel.service';
           <!-- Initial State -->
           <div class="bg-white rounded-lg shadow-lg p-8">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <!-- Tab 1: QR Code Unlock -->
+              <!-- Tab 1: Phone Unlock -->
               <div class="space-y-6">
                 <div class="border-b-2 border-purple-600 pb-4">
-                  <h2 class="text-2xl font-bold text-slate-900">📱 QR Code Unlock</h2>
-                  <p class="text-sm text-slate-600 mt-1">Scan your booking confirmation QR code</p>
+                  <h2 class="text-2xl font-bold text-slate-900">📱 Unlock with Phone</h2>
+                  <p class="text-sm text-slate-600 mt-1">Use the mobile unlock option from your customer dashboard</p>
                 </div>
 
                 <div class="bg-slate-50 rounded-lg p-6 text-center">
-                  @if (qrCode()) {
-                    <img [src]="qrCode()" [alt]="'QR Code'" class="w-full max-w-xs mx-auto rounded-lg mb-4 shadow-md" />
-                    <p class="text-sm text-slate-600">Your QR code containing the access token</p>
-                  } @else {
-                    <div class="bg-slate-200 rounded-lg h-64 flex items-center justify-center mb-4">
-                      <span class="text-slate-500">QR Code will appear here</span>
-                    </div>
-                  }
+                  <div class="bg-slate-200 rounded-lg h-64 flex items-center justify-center mb-4 px-6 text-center">
+                    <span class="text-slate-500">Open this page from the customer dashboard and the phone unlock request will run automatically.</span>
+                  </div>
                 </div>
 
                 <div>
-                  <label class="block text-sm font-medium text-slate-700 mb-2">Or enter your access code:</label>
+                  <label class="block text-sm font-medium text-slate-700 mb-2">Access token</label>
                   <input
                     [(ngModel)]="accessToken"
                     name="accessToken"
-                    placeholder="Paste your access token here"
+                    placeholder="Paste your mobile unlock token here"
                     class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-600 font-mono text-sm"
                   />
                 </div>
@@ -168,13 +163,13 @@ import { HotelService } from '../../services/hotel.service';
               <!-- Tab 2: PIN Code -->
               <div class="space-y-6">
                 <div class="border-b-2 border-yellow-600 pb-4">
-                  <h2 class="text-2xl font-bold text-slate-900">🔐 PIN Code</h2>
-                  <p class="text-sm text-slate-600 mt-1">Use your backup 4-digit PIN code</p>
+                  <h2 class="text-2xl font-bold text-slate-900">🔐 Door PIN</h2>
+                  <p class="text-sm text-slate-600 mt-1">Use your 10-digit room code on the keypad</p>
                 </div>
 
                 <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
                   <p class="text-sm text-yellow-900 font-medium mb-4">
-                    Your PIN code was sent to you via email when you confirmed your booking.
+                    Your 10-digit door PIN is available in the Smart Key section of your customer dashboard.
                   </p>
                 </div>
 
@@ -195,11 +190,11 @@ import { HotelService } from '../../services/hotel.service';
                       [(ngModel)]="pinCode"
                       name="pinCode"
                       type="password"
-                      placeholder="0000"
-                      maxlength="4"
-                      class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-600 text-center text-3xl tracking-widest font-bold"
+                      placeholder="Enter 10-digit code"
+                      maxlength="10"
+                      class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-600 text-center text-3xl tracking-[0.2em] font-bold"
                     />
-                    <p class="text-xs text-slate-500 mt-1">4 digits</p>
+                    <p class="text-xs text-slate-500 mt-1">10 digits</p>
                   </div>
 
                   <button
@@ -230,7 +225,6 @@ export class SmartLockUnlockComponent implements OnInit {
   unlockSuccess = signal(false);
   errorMessage = signal('');
   unlockData = signal<any>(null);
-  qrCode = signal<string | null>(null);
 
   accessToken = '';
   pinCode = '';
@@ -288,8 +282,8 @@ export class SmartLockUnlockComponent implements OnInit {
       return;
     }
 
-    if (this.pinCode.length !== 4) {
-      this.errorMessage.set('PIN code must be 4 digits');
+    if (this.pinCode.length !== 10) {
+      this.errorMessage.set('Door PIN must be 10 digits');
       return;
     }
 

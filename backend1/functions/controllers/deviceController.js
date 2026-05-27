@@ -1,14 +1,177 @@
-import { TuyaContext } from "@tuya/tuya-connector-nodejs";
+import tuyaSmartLockService from '../services/tuyaSmartLockService.js';
+import SmartLockService from '../services/smartLockService.js';
+import { attachSmartLockBellSseStream } from '../services/smartLockBellSocketService.js';
 
-const TUYA_ACCESS_KEY = process.env.TUYA_ACCESS_KEY || "uacrm8an77hjqghy7qug";
-const TUYA_SECRET_KEY = process.env.TUYA_SECRET_KEY || "59c473f01d2f4ca3ba7cb77ccd258661";
-const TUYA_REGION = process.env.TUYA_REGION || "https://openapi.tuyaeu.com";
+const getTuyaContext = () => tuyaSmartLockService.getContext();
+let ioInstance = null;
 
-const context = new TuyaContext({
-    baseUrl: TUYA_REGION,
-    accessKey: TUYA_ACCESS_KEY,
-    secretKey: TUYA_SECRET_KEY,
-});
+export const setDeviceControllerIo = (io) => {
+    ioInstance = io;
+};
+
+const normalizeDoorLockRecords = (result) => {
+    if (Array.isArray(result)) return result;
+    if (Array.isArray(result?.records)) return result.records;
+    if (Array.isArray(result?.list)) return result.list;
+    if (Array.isArray(result?.logs)) return result.logs;
+    return [];
+};
+
+const toMillisecondTimestamp = (value) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return null;
+    return numeric > 1e12 ? numeric : numeric * 1000;
+};
+
+const mapDoorLockRecordToLog = (record) => {
+    const timestamp = toMillisecondTimestamp(
+        record?.time ||
+        record?.event_time ||
+        record?.update_time ||
+        record?.gmt_create ||
+        record?.create_time
+    );
+    const primaryStatus = Array.isArray(record?.status)
+        ? record.status[0]
+        : Array.isArray(record?.dps)
+            ? record.dps[0]
+            : record?.status;
+    const code = primaryStatus?.code || record?.dpCode || record?.logCategory || record?.recordType || record?.type || 'lock_access';
+    const summaryParts = [
+        primaryStatus?.value,
+        record?.unlockName,
+        record?.userName,
+        record?.nick_name,
+        record?.content,
+        record?.message
+    ].filter(Boolean);
+
+    return {
+        code: String(code),
+        value: summaryParts.length > 0
+            ? summaryParts.join(' · ')
+            : JSON.stringify(record),
+        event_time: timestamp,
+        timestamp,
+        raw: record
+    };
+};
+
+const dedupeDoorLockLogs = (logs = []) => {
+    const seen = new Set();
+    return logs.filter((log) => {
+        const key = JSON.stringify([
+            log.code || '',
+            Number(log.event_time || log.timestamp || 0),
+            String(log.value || ''),
+            JSON.stringify(log.raw || {})
+        ]);
+        if (seen.has(key)) {
+            return false;
+        }
+        seen.add(key);
+        return true;
+    });
+};
+
+const fetchDoorLockOpenLogs = async (deviceId, startTime, endTime) => {
+    const startMillis = startTime && Number.isFinite(Number(startTime))
+        ? Number(startTime)
+        : 0;
+    const endMillis = endTime && Number.isFinite(Number(endTime))
+        ? Number(endTime)
+        : Date.now();
+    const endpointCandidates = [
+        {
+            label: 'door-lock/alarm-logs v1.0 doorbell',
+            path: `/v1.0/devices/${deviceId}/door-lock/alarm-logs`,
+            query: {
+                codes: 'doorbell',
+                page_no: 1,
+                page_size: 20,
+            },
+        },
+        {
+            label: 'door-lock/open-logs v1.1',
+            path: `/v1.1/devices/${deviceId}/door-lock/open-logs`,
+            query: {
+                page_no: 1,
+                page_size: 100,
+                start_time: startMillis,
+                end_time: endMillis,
+                showMediaInfo: false,
+            },
+        },
+        {
+            label: 'door-lock/open-logs v1.0',
+            path: `/v1.0/devices/${deviceId}/door-lock/open-logs`,
+            query: {
+                page_no: 1,
+                page_size: 100,
+                start_time: Math.floor(startMillis / 1000),
+                end_time: Math.floor(endMillis / 1000),
+            },
+        },
+        {
+            label: 'door-lock/records',
+            path: `/v1.0/devices/${deviceId}/door-lock/records`,
+            query: {
+                target_standard_dp_codes: 'unlock_temporary,unlock_password,unlock_card,unlock_app,unlock_key',
+                start_time: startMillis,
+                end_time: endMillis,
+                page_no: 1,
+                page_size: 100,
+            },
+        },
+        {
+            label: 'door-lock/alarm-logs v1.1',
+            path: `/v1.1/devices/${deviceId}/door-lock/alarm-logs`,
+            query: {
+                page_no: 1,
+                page_size: 100,
+                codes: 'doorbell',
+                showMediaInfo: false,
+            },
+        },
+    ];
+
+    const errors = [];
+    const aggregatedLogs = [];
+
+    for (const candidate of endpointCandidates) {
+        try {
+            const context = getTuyaContext();
+            const response = await context.request({
+                path: candidate.path,
+                method: 'GET',
+                query: candidate.query,
+            });
+
+            if (!response.success) {
+                errors.push(`${candidate.label}: ${response.msg || 'Unknown error'}`);
+                continue;
+            }
+
+            const records = normalizeDoorLockRecords(response.result).map(mapDoorLockRecordToLog);
+            if (records.length > 0) {
+                aggregatedLogs.push(...records);
+            }
+        } catch (error) {
+            errors.push(`${candidate.label}: ${error.message}`);
+        }
+    }
+
+    if (aggregatedLogs.length > 0) {
+        const mergedLogs = dedupeDoorLockLogs(aggregatedLogs).sort(
+            (left, right) => Number(right.event_time || right.timestamp || 0) - Number(left.event_time || left.timestamp || 0)
+        );
+        console.log(`✅ Smart lock logs fallback succeeded via merged endpoints: ${mergedLogs.length} records`);
+        return mergedLogs;
+    }
+
+    console.warn(`⚠️ No smart lock records returned for ${deviceId}. Attempts: ${errors.join(' | ')}`);
+    return [];
+};
 
 /**
  * Get device status from Tuya
@@ -18,7 +181,7 @@ const getDeviceStatus = async (req, res) => {
     const { deviceId } = req.params;
     try {
         console.log(`📱 Fetching status for device: ${deviceId}`);
-        
+        const context = getTuyaContext();
         const response = await context.request({
             path: `/v1.0/devices/${deviceId}/status`,
             method: 'GET',
@@ -60,6 +223,7 @@ const getDeviceLogs = async (req, res) => {
     
     try {
         console.log(`📋 Fetching logs for device: ${deviceId}`);
+        const context = getTuyaContext();
 
         const buildQuery = (mode = 'full') => {
             const query = { size: mode === 'fallback' ? 20 : 100 };
@@ -97,6 +261,24 @@ const getDeviceLogs = async (req, res) => {
         if (response.success) {
             let logs = response.result?.logs;
             
+            if ((!logs || logs.length === 0) && !codes) {
+                try {
+                    const doorLockLogs = await fetchDoorLockOpenLogs(deviceId, start_time, end_time);
+                    if (doorLockLogs.length > 0) {
+                        return res.status(200).json({
+                            status: 'success',
+                            deviceId,
+                            logs: doorLockLogs,
+                            totalLogs: doorLockLogs.length,
+                            timeDifferences: [],
+                            message: `Retrieved ${doorLockLogs.length} smart lock access records`
+                        });
+                    }
+                } catch (doorLockError) {
+                    console.warn(`⚠️ Smart lock open-log fallback failed for ${deviceId}:`, doorLockError.message);
+                }
+            }
+
             if (!logs || logs.length === 0) {
                 return res.status(200).json({
                     status: 'success',
@@ -126,6 +308,23 @@ const getDeviceLogs = async (req, res) => {
             });
         } else {
             console.error(`❌ Failed to fetch device logs:`, response.msg);
+            if (!codes) {
+                try {
+                    const doorLockLogs = await fetchDoorLockOpenLogs(deviceId, start_time, end_time);
+                    if (doorLockLogs.length > 0) {
+                        return res.status(200).json({
+                            status: 'success',
+                            deviceId,
+                            logs: doorLockLogs,
+                            totalLogs: doorLockLogs.length,
+                            timeDifferences: [],
+                            message: `Retrieved ${doorLockLogs.length} smart lock access records`
+                        });
+                    }
+                } catch (doorLockError) {
+                    console.warn(`⚠️ Smart lock open-log fallback failed for ${deviceId}:`, doorLockError.message);
+                }
+            }
             return res.status(200).json({
                 status: 'success',
                 deviceId,
@@ -143,6 +342,179 @@ const getDeviceLogs = async (req, res) => {
             status: 'error',
             error: "Failed to fetch device logs",
             message: error.message
+        });
+    }
+};
+
+const getDeviceBellStream = async (req, res) => {
+    const { deviceId } = req.params;
+
+    if (!ioInstance) {
+        return res.status(503).json({
+            status: 'error',
+            message: 'Bell realtime service is not initialized.'
+        });
+    }
+
+    attachSmartLockBellSseStream(ioInstance, deviceId, req, res);
+};
+
+const getDeviceRemoteUnlockRequestStatus = async (req, res) => {
+    const { deviceId } = req.params;
+
+    try {
+        const result = await SmartLockService.getRemoteUnlockRequestStatus(deviceId);
+        if (!result.success) {
+            const message = result.error || 'Failed to fetch remote unlock request status';
+            const isPermissionError = /permission deny/i.test(message);
+            if (isPermissionError) {
+                return res.status(200).json({
+                    status: 'success',
+                    message: 'Remote unlock request status is unavailable for this Tuya project scope, but manual approve/reject can still be attempted.',
+                    deviceId,
+                    data: {
+                        success: false,
+                        pending: false,
+                        countdownSeconds: 0,
+                        unavailable: true,
+                        reason: 'permission_denied'
+                    }
+                });
+            }
+
+            return res.status(400).json({
+                status: 'failed',
+                message
+            });
+        }
+
+        return res.status(200).json({
+            status: 'success',
+            deviceId,
+            data: result
+        });
+    } catch (error) {
+        console.error('❌ Error fetching remote unlock request status:', error.message);
+        return res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch remote unlock request status',
+            error: error.message
+        });
+    }
+};
+
+const approveDeviceRemoteUnlock = async (req, res) => {
+    const { deviceId } = req.params;
+
+    try {
+        const requestStatus = await SmartLockService.getRemoteUnlockRequestStatus(deviceId);
+        if (!requestStatus.success) {
+            return res.status(400).json({
+                status: 'failed',
+                message: requestStatus.error || 'Failed to verify remote unlock request status'
+            });
+        }
+
+        if (!requestStatus.pending) {
+            return res.status(409).json({
+                status: 'failed',
+                message: 'There is no active remote unlock request to approve.',
+                data: requestStatus
+            });
+        }
+
+        const result = await SmartLockService.unlockDevice(deviceId);
+        if (!result.success) {
+            return res.status(400).json({
+                status: 'failed',
+                message: result.error || 'Failed to approve remote unlock request'
+            });
+        }
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Remote unlock request approved.',
+            deviceId,
+            data: result
+        });
+    } catch (error) {
+        console.error('❌ Error approving remote unlock request:', error.message);
+        return res.status(500).json({
+            status: 'error',
+            message: 'Failed to approve remote unlock request',
+            error: error.message
+        });
+    }
+};
+
+const remoteUnlockDevice = async (req, res) => {
+    const { deviceId } = req.params;
+
+    try {
+        const result = await SmartLockService.unlockDevice(deviceId);
+        if (!result.success) {
+            return res.status(400).json({
+                status: 'failed',
+                message: result.error || 'Failed to remotely unlock device'
+            });
+        }
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Remote unlock sent successfully.',
+            deviceId,
+            data: result
+        });
+    } catch (error) {
+        console.error('❌ Error remotely unlocking device:', error.message);
+        return res.status(500).json({
+            status: 'error',
+            message: 'Failed to remotely unlock device',
+            error: error.message
+        });
+    }
+};
+
+const rejectDeviceRemoteUnlock = async (req, res) => {
+    const { deviceId } = req.params;
+
+    try {
+        const requestStatus = await SmartLockService.getRemoteUnlockRequestStatus(deviceId);
+        if (!requestStatus.success) {
+            return res.status(400).json({
+                status: 'failed',
+                message: requestStatus.error || 'Failed to verify remote unlock request status'
+            });
+        }
+
+        if (!requestStatus.pending) {
+            return res.status(409).json({
+                status: 'failed',
+                message: 'There is no active remote unlock request to reject.',
+                data: requestStatus
+            });
+        }
+
+        const result = await SmartLockService.rejectRemoteUnlockRequest(deviceId, 1);
+        if (!result.success) {
+            return res.status(400).json({
+                status: 'failed',
+                message: result.error || 'Failed to reject remote unlock request'
+            });
+        }
+
+        return res.status(200).json({
+            status: 'success',
+            message: 'Remote unlock request rejected.',
+            deviceId,
+            data: result
+        });
+    } catch (error) {
+        console.error('❌ Error rejecting remote unlock request:', error.message);
+        return res.status(500).json({
+            status: 'error',
+            message: 'Failed to reject remote unlock request',
+            error: error.message
         });
     }
 };
@@ -191,7 +563,7 @@ const getDeviceShadowProperties = async (req, res) => {
     
     try {
         console.log(`🔐 Fetching shadow properties for device: ${deviceId}`);
-        
+        const context = getTuyaContext();
         const response = await context.request({
             path: `/v2.0/cloud/thing/${deviceId}/shadow/properties`,
             method: 'GET',
@@ -229,7 +601,7 @@ const getDeviceShadowProperties = async (req, res) => {
 const getAllDevices = async (req, res) => {
     try {
         console.log(`📱 Fetching all devices from Tuya`);
-        
+        const context = getTuyaContext();
         const response = await context.request({
             path: '/v2.0/cloud/thing/device',
             method: 'GET',
@@ -266,6 +638,11 @@ const getAllDevices = async (req, res) => {
 export {
     getDeviceStatus,
     getDeviceLogs,
+    getDeviceBellStream,
+    getDeviceRemoteUnlockRequestStatus,
+    remoteUnlockDevice,
+    approveDeviceRemoteUnlock,
+    rejectDeviceRemoteUnlock,
     getDeviceShadowProperties,
     getAllDevices,
     calculateTrueToTrueDurations

@@ -6,6 +6,8 @@ import { CustomerService } from '../../../services/customer.service';
 import { AuthService } from '../../../services/auth.service';
 import { ReturnService, ProductReturn } from '../../../services/return.service';
 
+import { CustomerDashboardService } from '../../../services/customer-dashboard.service';
+
 @Component({
   selector: 'app-customer-profile',
   standalone: true,
@@ -703,10 +705,12 @@ export class CustomerProfileComponent implements OnInit {
   constructor(
     private customerService: CustomerService,
     private authService: AuthService,
-    private returnService: ReturnService
+    private returnService: ReturnService,
+    private dashboardService: CustomerDashboardService
   ) {}
 
   ngOnInit(): void {
+    this.dashboardService.pageTitle.set('Profile Settings');
     this.loadProfile();
   }
 

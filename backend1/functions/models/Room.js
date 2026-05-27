@@ -13,7 +13,7 @@ const RoomSchema = new Schema({
   },
   roomType: {
     type: String,
-    enum: ['single', 'double', 'suite', 'deluxe', 'presidential'],
+    enum: ['single', 'double', 'suite', 'deluxe', 'presidential', 'villa'],
     required: true
   },
   capacity: {

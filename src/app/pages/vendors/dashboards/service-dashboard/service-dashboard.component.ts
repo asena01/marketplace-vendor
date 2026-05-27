@@ -113,19 +113,19 @@ import { forkJoin } from 'rxjs';
           <h3 class="text-lg font-bold text-slate-900 mb-6">Staff Members</h3>
           @if (staffMembers().length > 0) {
             <div class="space-y-3">
-              @for (staff of staffMembers(); track staff._id || staff.id) {
+              @for (staff of staffMembers(); track staff?._id || staff?.id) {
                 <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                   <div class="flex items-center gap-3 flex-1">
                     <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                      <span class="font-bold text-purple-600 text-sm">{{ getInitials(staff.name) }}</span>
+                      <span class="font-bold text-purple-600 text-sm">{{ getInitials(staff?.name || '') }}</span>
                     </div>
                     <div>
-                      <p class="font-medium text-slate-900">{{ staff.name }}</p>
-                      <p class="text-sm text-slate-600">{{ staff.specialization }}</p>
+                      <p class="font-medium text-slate-900">{{ staff?.name }}</p>
+                      <p class="text-sm text-slate-600">{{ staff?.specialization }}</p>
                     </div>
                   </div>
-                  <span [class]="'text-xs font-medium ' + (staff.status === 'active' ? 'text-green-600' : 'text-slate-600')">
-                    {{ staff.status | titlecase }}
+                  <span [class]="'text-xs font-medium ' + (staff?.status === 'active' ? 'text-green-600' : 'text-slate-600')">
+                    {{ staff?.status | titlecase }}
                   </span>
                 </div>
               }
@@ -237,7 +237,8 @@ export class ServiceDashboardComponent implements OnInit {
     this.activatedRoute.firstChild?.params.subscribe(() => {
       const firstChild = this.activatedRoute.firstChild;
       if (firstChild) {
-        this.currentRoute.set(firstChild.component?.name || 'dashboard');
+        const component: any = firstChild.component;
+        this.currentRoute.set(component?.name || 'dashboard');
       }
     });
   }

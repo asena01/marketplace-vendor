@@ -699,12 +699,23 @@
       <!-- Identity Verification Overlay -->
       @if (showIdentityVerification()) {
         <app-identity-verification
+          [bookingId]="pendingIdentityBookingId() || ''"
+          [token]="pendingIdentitySessionToken()"
+          [bookingReference]="getBookingReferencePreview()"
+          [customerName]="customerName()"
+          [customerEmail]="customerEmail()"
+          [customerPhone]="customerPhone()"
+          [hotelName]="hotel!.name"
+          [roomLabel]="room!.type"
+          [mobileSessionUrl]="pendingIdentitySessionUrl()"
+          [mobileQrCodeImage]="pendingIdentityQrCode()"
           (verified)="onIdentityVerified($event)"
           (cancelled)="onIdentityVerificationCancelled()"
+          (manualVerificationRequested)="useManualCheckInInstead()"
         ></app-identity-verification>
       }
 
-      <div class="bg-white rounded-lg max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto" [class.opacity-50]="showIdentityVerification()">
+      <div class="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white shadow-2xl" [class.opacity-50]="showIdentityVerification()">
         <!-- Header -->
         <div class="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white p-6 border-b border-emerald-800">
           <div class="flex items-center justify-between">
@@ -888,30 +899,88 @@
 
           <!-- Checkout Method Selection - ONLY IF HOTEL SUPPORTS CONTACTLESS -->
           @if (isSelectedHotelContactless()) {
-          <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-4">Choose Your Check-In Method</h3>
-            <div class="grid grid-cols-2 gap-3">
-              <button
-                (click)="useContactlessCheckIn.set(false)"
-                [class]="'p-4 rounded-lg border-2 transition text-center ' +
-                  (!useContactlessCheckIn()
-                    ? 'border-emerald-600 bg-emerald-100'
-                    : 'border-gray-300 bg-white hover:border-gray-400')"
-              >
-                <div class="text-3xl mb-2">💳</div>
-                <p class="font-semibold text-gray-900 text-sm">Traditional</p>
-                <p class="text-xs text-gray-600">Pay with card</p>
-              </button>
+          <div class="overflow-hidden rounded-[28px] border border-cyan-200 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_38%),linear-gradient(135deg,_#ecfeff,_#f8fafc_58%,_#eef2ff)] shadow-sm">
+            <div class="border-b border-cyan-200/80 px-5 py-4">
+              <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p class="text-xs font-black uppercase tracking-[0.28em] text-cyan-700">Recommended For This Hotel</p>
+                  <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Choose how the guest will check in</h3>
+                  <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                    Self check-in is available here. Guests can verify identity with booking reference, passport capture, selfie video and liveness before the smart lock key is issued.
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-cyan-200 bg-white/80 px-4 py-3 text-sm shadow-sm">
+                  <p class="font-black text-slate-900">Flow preview</p>
+                  <p class="mt-1 text-slate-500">Reference → Passport OCR → Face match → Smart key</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid gap-4 p-5 md:grid-cols-2">
               <button
                 (click)="useContactlessCheckIn.set(true)"
-                [class]="'p-4 rounded-lg border-2 transition text-center ' +
+                [class]="'rounded-[28px] border-2 p-5 text-left transition-all md:min-h-[360px] ' +
                   (useContactlessCheckIn()
-                    ? 'border-blue-600 bg-blue-100'
-                    : 'border-gray-300 bg-white hover:border-gray-400')"
+                    ? 'border-cyan-500 bg-slate-950 text-white shadow-xl shadow-cyan-100'
+                    : 'border-cyan-200 bg-white text-slate-900 hover:border-cyan-400 hover:shadow-md')"
               >
-                <div class="text-3xl mb-2">🔐</div>
-                <p class="font-semibold text-gray-900 text-sm">Contactless</p>
-                <p class="text-xs text-gray-600">Smart lock access</p>
+                <div class="flex h-full flex-col justify-between gap-6">
+                  <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0 flex-1 pr-2">
+                      <div class="inline-flex rounded-full bg-cyan-400 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-slate-950">
+                        Self Check-In
+                      </div>
+                      <h4 class="mt-4 text-xl font-black">Verify once, unlock digitally</h4>
+                      <p [class]="'mt-2 text-sm leading-6 ' + (useContactlessCheckIn() ? 'text-slate-300' : 'text-slate-600')">
+                        Best for guests who want to skip the desk and receive smart lock access immediately after identity approval.
+                      </p>
+                    </div>
+                    <div [class]="'shrink-0 rounded-2xl p-3 ' + (useContactlessCheckIn() ? 'bg-white/10 text-cyan-300' : 'bg-cyan-50 text-cyan-700')">
+                      <mat-icon>verified_user</mat-icon>
+                    </div>
+                  </div>
+
+                  <div [class]="'rounded-2xl border px-4 py-4 text-sm leading-6 ' + (useContactlessCheckIn()
+                    ? 'border-white/10 bg-white/5 text-slate-200'
+                    : 'border-slate-200 bg-slate-50 text-slate-600')">
+                    Booking reference, passport capture, and selfie video or QR handoff are completed before the digital key is released.
+                  </div>
+                  <p [class]="'text-xs font-semibold uppercase tracking-[0.18em] ' + (useContactlessCheckIn() ? 'text-cyan-300' : 'text-cyan-700')">
+                    Optional path
+                  </p>
+                </div>
+              </button>
+
+              <button
+                (click)="useContactlessCheckIn.set(false)"
+                [class]="'rounded-[28px] border-2 p-5 text-left transition-all md:min-h-[360px] ' +
+                  (!useContactlessCheckIn()
+                    ? 'border-emerald-500 bg-emerald-50 text-slate-900 shadow-lg shadow-emerald-100'
+                    : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300 hover:shadow-md')"
+              >
+                <div class="flex h-full flex-col justify-between gap-6">
+                  <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0 flex-1 pr-2">
+                      <div class="inline-flex rounded-full bg-slate-900 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-white">
+                        Front Desk Route
+                      </div>
+                      <h4 class="mt-4 text-xl font-black">Book now, verify later</h4>
+                      <p class="mt-2 text-sm leading-6 text-slate-600">
+                        Keep the classic booking flow and let the hotel verify identity manually before or during arrival.
+                      </p>
+                    </div>
+                    <div [class]="'shrink-0 rounded-2xl p-3 ' + (!useContactlessCheckIn() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700')">
+                      <mat-icon>meeting_room</mat-icon>
+                    </div>
+                  </div>
+
+                  <div class="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm leading-6 text-slate-600">
+                    Best when the guest prefers desk support or when identity needs manual review before the room key is released.
+                  </div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">
+                    Default option
+                  </p>
+                </div>
               </button>
             </div>
           </div>
@@ -1095,8 +1164,18 @@
 
           <!-- Contactless Check-In Info -->
           @if (useContactlessCheckIn()) {
-            <div class="bg-blue-50 border border-blue-300 text-blue-700 px-4 py-3 rounded-lg text-sm">
-              🔐 <strong>Contactless Check-In Selected!</strong> Verify your identity to receive your smart lock access code instantly. No payment required!
+            <div class="rounded-[24px] border border-cyan-200 bg-cyan-50 px-5 py-4 text-sm text-cyan-900">
+              <div class="flex items-start gap-3">
+                <div class="rounded-2xl bg-cyan-600 p-2 text-white">
+                  <mat-icon>qr_code_scanner</mat-icon>
+                </div>
+                <div>
+                  <p class="font-black">Self check-in is active for this reservation</p>
+                  <p class="mt-1 leading-6 text-cyan-800">
+                    Next step opens identity confirmation with booking reference, passport capture, selfie video, QR handoff support and automatic fallback to manual verification when checks do not pass.
+                  </p>
+                </div>
+              </div>
             </div>
           }
 
@@ -1108,36 +1187,50 @@
           }
 
           @if (bookingSuccess()) {
-            <div class="bg-green-50 border border-green-300 text-green-700 px-4 py-3 rounded-lg text-sm">
-              ✅ Booking confirmed! Processing your reservation...
+            <div class="bg-emerald-50 border border-emerald-300 text-emerald-700 px-6 py-8 rounded-xl text-center space-y-4 animate-bounce-in">
+              <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <mat-icon class="text-4xl">check_circle</mat-icon>
+              </div>
+              <h3 class="text-2xl font-bold">Booking Update</h3>
+              <p class="text-emerald-600 font-medium">
+                {{ bookingStatusMessage() || 'Your stay at ' + hotel!.name + ' has been successfully booked.' }}
+              </p>
+              
+              <div class="pt-4">
+                <button (click)="closeBooking()" class="px-8 py-3 bg-emerald-600 text-white rounded-full font-bold hover:bg-emerald-700 transition shadow-lg">
+                  Continue to Dashboard
+                </button>
+              </div>
             </div>
           }
 
-          <!-- Action Buttons -->
-          <div class="flex gap-3">
-            <button
-              (click)="submitBooking()"
-              [disabled]="isLoadingBooking() || bookingSuccess() || (!selectedPaymentMethod() && !useContactlessCheckIn())"
-              class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-bold py-3 px-4 rounded-lg transition"
-            >
-              @if (isLoadingBooking()) {
-                <span>⏳ Processing...</span>
-              } @else if (showIdentityVerification()) {
-                <span>🆔 Verify Identity</span>
-              } @else if (useContactlessCheckIn()) {
-                <span>🔐 Continue with Contactless</span>
-              } @else {
-                <span>💳 Proceed to Payment</span>
-              }
-            </button>
-            <button
-              (click)="closeBooking()"
-              [disabled]="isLoadingBooking()"
-              class="flex-1 bg-white border-2 border-gray-300 hover:border-gray-400 text-gray-900 font-bold py-3 px-4 rounded-lg transition disabled:opacity-50"
-            >
-              Cancel
-            </button>
-          </div>
+          @if (!bookingSuccess()) {
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-3 sm:flex-row">
+              <button
+                (click)="submitBooking()"
+                [disabled]="isLoadingBooking() || bookingSuccess() || (!selectedPaymentMethod() && !useContactlessCheckIn())"
+                class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-bold py-3 px-4 rounded-lg transition"
+              >
+                @if (isLoadingBooking()) {
+                  <span>⏳ Processing...</span>
+                } @else if (showIdentityVerification()) {
+                  <span>🆔 Continue Identity Check</span>
+                } @else if (useContactlessCheckIn()) {
+                  <span>🔐 Start Self Check-In</span>
+                } @else {
+                  <span>💳 Proceed to Payment</span>
+                }
+              </button>
+              <button
+                (click)="closeBooking()"
+                [disabled]="isLoadingBooking()"
+                class="flex-1 bg-white border-2 border-gray-300 hover:border-gray-400 text-gray-900 font-bold py-3 px-4 rounded-lg transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          }
         </div>
       </div>
     </div>

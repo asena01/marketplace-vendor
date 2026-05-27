@@ -24,6 +24,13 @@ import { AdminHotelDetailComponent } from './pages/admin/admin-vendors/admin-hot
 import { VendorDetailComponent } from './pages/admin/admin-vendors/vendor-detail.component';
 import { DeliveryDashboardComponent } from './pages/delivery/delivery-dashboard/delivery-dashboard.component';
 import { CustomerDashboardComponent } from './pages/customer/customer-dashboard/customer-dashboard.component';
+import { CustomerOverviewComponent } from './pages/customer/customer-dashboard/customer-overview.component';
+import { CustomerHotelBookingsComponent } from './pages/customer/customer-hotel-bookings/customer-hotel-bookings.component';
+import { CustomerFoodOrdersComponent } from './pages/customer/customer-food-orders/customer-food-orders.component';
+import { CustomerShoppingComponent } from './pages/customer/customer-shopping/customer-shopping.component';
+import { CustomerToursBookingsComponent } from './pages/customer/customer-tours-bookings/customer-tours-bookings.component';
+import { CustomerServicesBookingsComponent } from './pages/customer/customer-services-bookings/customer-services-bookings.component';
+import { CustomerProfileComponent } from './pages/customer/customer-profile/customer-profile.component';
 import { HotelDashboardComponent } from './pages/vendors/dashboards/hotel-dashboard/hotel-dashboard.component';
 import { RestaurantDashboardComponent } from './pages/vendors/dashboards/restaurant-dashboard/restaurant-dashboard.component';
 import { RetailDashboardComponent } from './pages/vendors/dashboards/retail-dashboard/retail-dashboard.component';
@@ -77,6 +84,7 @@ import { ServiceReportsComponent } from './pages/vendors/dashboards/service-dash
 import { ServiceNotificationsComponent } from './pages/vendors/dashboards/service-dashboard/notifications/notifications.component';
 import { SmartLockUnlockComponent } from './pages/smart-lock/unlock.component';
 import { BookingConfirmationComponent } from './pages/customer/booking-confirmation.component';
+import { MobileAppComponent } from './pages/mobile-app/mobile-app.component';
 import { RoomDeviceAssignmentComponent } from './pages/vendors/dashboards/hotel-dashboard/room-device-assignment/room-device-assignment.component';
 import { DeviceAssignmentManagerComponent } from './pages/admin/admin-dashboard/device-assignment-manager/device-assignment-manager.component';
 import { RevenueComponent } from './pages/vendors/dashboards/hotel-dashboard/revenue/revenue.component';
@@ -104,7 +112,22 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'staff-login', component: StaffLoginComponent },
   { path: 'vendor-login', component: VendorLoginComponent },
-  { path: 'customer-dashboard', component: CustomerDashboardComponent },
+  { 
+    path: 'customer-dashboard', 
+    component: CustomerDashboardComponent,
+    children: [
+      { path: '', redirectTo: 'overview', pathMatch: 'full' },
+      { path: 'overview', component: CustomerOverviewComponent },
+      { path: 'hotels', component: CustomerHotelBookingsComponent },
+      { path: 'food', component: CustomerFoodOrdersComponent },
+      { path: 'shopping', component: CustomerShoppingComponent },
+      { path: 'tours', component: CustomerToursBookingsComponent },
+      { path: 'services', component: CustomerServicesBookingsComponent },
+      { path: 'profile', component: CustomerProfileComponent }
+    ]
+  },
+  { path: 'mobile-app', component: MobileAppComponent },
+  { path: 'mobile-checkin/:hotelId/:bookingId', component: MobileAppComponent },
   {
     path: 'staff-dashboard',
     component: StaffDashboardComponent,
@@ -123,7 +146,7 @@ export const routes: Routes = [
       { path: 'my-tasks', component: StaffMyTasksComponent, canActivate: [StaffRouteGuard], data: { staffModules: ['my-tasks'] } },
       { path: 'timesheet', component: StaffTimesheetComponent, canActivate: [StaffRouteGuard], data: { staffModules: ['timesheet'] } },
       { path: 'profile', component: StaffProfileComponent, canActivate: [StaffRouteGuard], data: { staffModules: ['profile'] } },
-      { path: 'access', component: StaffAccessOverviewComponent, canActivate: [StaffRouteGuard], data: { staffModules: ['overview'] } }
+      { path: 'access', component: StaffAccessOverviewComponent, canActivate: [StaffRouteGuard] }
     ]
   },
   {
@@ -150,6 +173,7 @@ export const routes: Routes = [
       { path: 'calendar', component: AvailabilityCalendarComponent },
       { path: 'pricing', component: PricingComponent },
       { path: 'devices', component: HotelDevicesComponent },
+      { path: 'room-device-assignment', component: RoomDeviceAssignmentComponent },
       { path: 'rooms', component: HotelRoomsComponent },
       { path: 'staff', component: HotelStaffComponent },
       { path: 'bookings', component: HotelBookingsComponent },

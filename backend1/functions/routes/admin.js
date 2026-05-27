@@ -1,6 +1,5 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import { TuyaContext } from '@tuya/tuya-connector-nodejs';
 import Organization from '../models/Organization.js';
 import User from '../models/User.js';
 import PaymentTransaction from '../models/PaymentTransaction.js';
@@ -15,22 +14,12 @@ import * as settlementController from '../controllers/settlementController.js';
 import * as payoutController from '../controllers/payoutController.js';
 import * as roleController from '../controllers/roleController.js';
 import { verifyAdmin as rbacVerifyAdmin, requirePermission } from '../middleware/rbacMiddleware.js';
+import SmartLockService from '../services/smartLockService.js';
+import tuyaSmartLockService from '../services/tuyaSmartLockService.js';
 
 const router = express.Router();
 
-// ============================================
-// TUYA CONTEXT SETUP
-// ============================================
-
-const TUYA_ACCESS_KEY = process.env.TUYA_ACCESS_KEY || "uacrm8an77hjqghy7qug";
-const TUYA_SECRET_KEY = process.env.TUYA_SECRET_KEY || "59c473f01d2f4ca3ba7cb77ccd258661";
-const TUYA_REGION = process.env.TUYA_REGION || "https://openapi.tuyaeu.com";
-
-const tuyaContext = new TuyaContext({
-  baseUrl: TUYA_REGION,
-  accessKey: TUYA_ACCESS_KEY,
-  secretKey: TUYA_SECRET_KEY,
-});
+const getTuyaContext = () => tuyaSmartLockService.getContext();
 
 const inferTuyaDeviceType = (device = {}) => {
   const candidates = [
@@ -113,9 +102,39 @@ const resolveTuyaUpdateTime = (device = {}) => {
   return device.update_time || device.updateTime || device.activeTime || null;
 };
 
+const extractTuyaIdentityCandidates = (tuyaData = {}, fallbackDeviceId = '') => {
+  return Array.from(new Set([
+    fallbackDeviceId,
+    tuyaData.device_id,
+    tuyaData.id,
+    tuyaData.uuid,
+    tuyaData.dev_id,
+    tuyaData.uid,
+    tuyaData.local_key
+  ].filter(Boolean).map((value) => String(value))));
+};
+
+const findExistingAcceptedDevice = async (deviceId, tuyaData = {}) => {
+  const candidates = extractTuyaIdentityCandidates(tuyaData, deviceId);
+  const existingDevices = await Device.find({
+    $or: [
+      { deviceId: { $in: candidates } },
+      { tuyaDeviceId: { $in: candidates } },
+      { 'metadata.device_id': { $in: candidates } },
+      { 'metadata.id': { $in: candidates } },
+      { 'metadata.uuid': { $in: candidates } },
+      { 'metadata.dev_id': { $in: candidates } },
+      { 'metadata.uid': { $in: candidates } },
+      { 'metadata.local_key': { $in: candidates } }
+    ]
+  }).sort({ updatedAt: -1, createdAt: -1 });
+
+  return existingDevices[0] || null;
+};
+
 const fetchTuyaLiveDeviceMap = async () => {
   try {
-    const response = await tuyaContext.request({
+    const response = await getTuyaContext().request({
       path: '/v2.0/cloud/thing/device',
       method: 'GET',
       query: { page_size: 20 }
@@ -769,7 +788,7 @@ router.get('/devices/discovered', verifyAdmin, async (req, res) => {
     const limit = Number(req.query.limit || 50);
     const { deviceType, status } = req.query;
     const tuyaPageSize = Math.min(Math.max(limit, 1), 20);
-    const tuyaResponse = await tuyaContext.request({
+    const tuyaResponse = await getTuyaContext().request({
       path: '/v2.0/cloud/thing/device',
       method: 'GET',
       query: {
@@ -849,9 +868,7 @@ router.post('/devices/accept', verifyAdmin, async (req, res) => {
     }
 
     const normalizedType = deviceType || inferTuyaDeviceType(tuyaData || { device_id: deviceId, name });
-    const existingDevice = await Device.findOne({
-      $or: [{ deviceId }, { tuyaDeviceId: deviceId }]
-    });
+    const existingDevice = await findExistingAcceptedDevice(deviceId, tuyaData || {});
 
     if (existingDevice) {
       existingDevice.deviceId = deviceId;
@@ -900,6 +917,12 @@ router.post('/devices/accept', verifyAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error accepting device:', error);
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'A device record with this Tuya identity already exists. Remove or update the stale accepted device first.'
+      });
+    }
     res.status(500).json({
       success: false,
       message: error.message
@@ -910,7 +933,7 @@ router.post('/devices/accept', verifyAdmin, async (req, res) => {
 // Create new device
 router.post('/devices', verifyAdmin, async (req, res) => {
   try {
-    const { deviceId, deviceType, hotel, roomNumber, lastDetection, status } = req.body;
+    const { deviceId, deviceType, hotel, roomNumber, lastDetection, status, tuyaData } = req.body;
 
     // Validate required fields
     if (!deviceId || !deviceType) {
@@ -921,11 +944,27 @@ router.post('/devices', verifyAdmin, async (req, res) => {
     }
 
     // Check if device ID already exists
-    const existingDevice = await Device.findOne({ deviceId });
+    const existingDevice = await findExistingAcceptedDevice(deviceId, tuyaData || {});
     if (existingDevice) {
-      return res.status(409).json({
-        success: false,
-        message: `Device with ID "${deviceId}" already exists`
+      existingDevice.deviceId = deviceId;
+      existingDevice.tuyaDeviceId = tuyaData?.device_id || tuyaData?.id || tuyaData?.uuid || existingDevice.tuyaDeviceId || deviceId;
+      existingDevice.deviceType = deviceType || existingDevice.deviceType;
+      existingDevice.hotel = hotel || existingDevice.hotel;
+      existingDevice.roomNumber = roomNumber ?? existingDevice.roomNumber;
+      existingDevice.lastDetection = lastDetection || existingDevice.lastDetection;
+      existingDevice.status = status !== undefined ? status : existingDevice.status;
+      existingDevice.isActive = true;
+      existingDevice.metadata = {
+        ...(existingDevice.metadata || {}),
+        ...(tuyaData || {}),
+        source: (tuyaData ? 'tuya-reconciled' : existingDevice.metadata?.source)
+      };
+      await existingDevice.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Existing stale device record updated successfully',
+        data: existingDevice
       });
     }
 
@@ -948,6 +987,12 @@ router.post('/devices', verifyAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error creating device:', error);
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'A device with this identifier already exists in the platform.'
+      });
+    }
     res.status(500).json({
       success: false,
       message: error.message
@@ -974,7 +1019,7 @@ router.get('/devices/:id/live-status', verifyAdmin, async (req, res) => {
       });
     }
 
-    const listResponse = await tuyaContext.request({
+    const listResponse = await getTuyaContext().request({
       path: '/v2.0/cloud/thing/device',
       method: 'GET',
       query: { page_size: 20 }
@@ -993,9 +1038,26 @@ router.get('/devices/:id/live-status', verifyAdmin, async (req, res) => {
     });
 
     if (!liveDevice) {
-      return res.status(404).json({
-        success: false,
-        message: 'Device was not found in the current Tuya device list'
+      device.status = false;
+      device.isActive = false;
+      device.metadata = {
+        ...(device.metadata || {}),
+        staleTuyaReference: true,
+        staleTuyaCheckedAt: new Date().toISOString()
+      };
+      await device.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Device is no longer present in the current Tuya device list. It has been marked as stale.',
+        data: {
+          deviceId: device._id,
+          tuyaDeviceId: tuyaId,
+          online: false,
+          stale: true,
+          lastDetectionTime: device.lastDetectionTime || null,
+          tuyaDevice: null
+        }
       });
     }
 
@@ -1091,19 +1153,28 @@ router.delete('/devices/:id', verifyAdmin, async (req, res) => {
 // Get dashboard statistics
 router.get('/analytics/stats', verifyAdmin, async (req, res) => {
   try {
+    const { startDate, endDate } = req.query;
+    
+    let dateFilter = {};
+    if (startDate || endDate) {
+      dateFilter.createdAt = {};
+      if (startDate) dateFilter.createdAt.$gte = new Date(startDate);
+      if (endDate) dateFilter.createdAt.$lte = new Date(endDate);
+    }
+
     const totalUsers = await User.countDocuments();
     const totalVendors = await User.countDocuments({ userType: 'vendor' });
     const totalCustomers = await User.countDocuments({ userType: 'customer' });
     const totalOrganizations = await Organization.countDocuments();
-    const totalTransactions = await PaymentTransaction.countDocuments();
+    const totalTransactions = await PaymentTransaction.countDocuments(dateFilter);
     
     const totalRevenue = await PaymentTransaction.aggregate([
-      { $match: { status: 'completed' } },
+      { $match: { status: 'completed', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$amount' } } }
     ]);
     
     const platformCommission = await PaymentTransaction.aggregate([
-      { $match: { status: 'completed' } },
+      { $match: { status: 'completed', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$platformCommission' } } }
     ]);
     
@@ -1151,8 +1222,17 @@ router.get('/analytics/stats', verifyAdmin, async (req, res) => {
 // Get revenue by organization type
 router.get('/analytics/revenue-by-type', verifyAdmin, async (req, res) => {
   try {
+    const { startDate, endDate } = req.query;
+    
+    let dateFilter = {};
+    if (startDate || endDate) {
+      dateFilter.createdAt = {};
+      if (startDate) dateFilter.createdAt.$gte = new Date(startDate);
+      if (endDate) dateFilter.createdAt.$lte = new Date(endDate);
+    }
+
     const revenueByType = await PaymentTransaction.aggregate([
-      { $match: { status: 'completed' } },
+      { $match: { status: 'completed', ...dateFilter } },
       {
         $lookup: {
           from: 'organizations',

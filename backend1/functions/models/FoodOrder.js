@@ -31,9 +31,12 @@ const FoodOrderSchema = new Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'preparing', 'ready', 'delivering', 'delivered', 'cancelled'],
+    enum: ['pending', 'preparing', 'ready', 'dispatched', 'delivering', 'delivered', 'cancelled'],
     default: 'pending'
   },
+  readyAt: Date,
+  dispatchedAt: Date,
+  deliveredAt: Date,
   category: {
     type: String,
     enum: ['food', 'drink', 'mixed'],
@@ -53,7 +56,11 @@ const FoodOrderSchema = new Schema({
   deliveryEndTime: Date,
   notes: String,
   specialInstructions: String,
-  preparationTime: Number,
+  preparationTime: {
+    type: Number,
+    default: 20 // Default 20 minutes
+  },
+  estimatedDeliveryTime: Date,
   createdAt: {
     type: Date,
     default: Date.now

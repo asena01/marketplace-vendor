@@ -95,11 +95,11 @@ import { VendorSidenavComponent } from '../../../../layout/vendor-sidenav/vendor
                 </div>
               } @else {
                 <div class="space-y-3">
-                  @for (tour of activeTours().slice(0, 4); track tour._id) {
+                  @for (tour of activeTours().slice(0, 4); track tour?._id || $index) {
                     <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                       <div>
-                        <p class="font-medium text-slate-900">{{ tour.name }}</p>
-                        <p class="text-sm text-slate-600">{{ tour.maxParticipants || 0 }} guests</p>
+                        <p class="font-medium text-slate-900">{{ tour?.name }}</p>
+                        <p class="text-sm text-slate-600">{{ tour?.maxParticipants || 0 }} guests</p>
                       </div>
                       <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-medium">Active</span>
                     </div>
@@ -117,13 +117,13 @@ import { VendorSidenavComponent } from '../../../../layout/vendor-sidenav/vendor
                 </div>
               } @else {
                 <div class="space-y-3">
-                  @for (booking of bookings().slice(0, 4); track booking._id) {
+                  @for (booking of bookings().slice(0, 4); track booking?._id || $index) {
                     <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                       <div>
-                        <p class="font-medium text-slate-900">{{ booking.customerName || 'Guest' }}</p>
-                        <p class="text-sm text-slate-600">{{ booking.touristCount || 1 }} persons</p>
+                        <p class="font-medium text-slate-900">{{ booking?.customerName || 'Guest' }}</p>
+                        <p class="text-sm text-slate-600">{{ booking?.touristCount || 1 }} persons</p>
                       </div>
-                      <span class="text-sm font-bold text-slate-900">{{ booking.totalPrice | currency }}</span>
+                      <span class="text-sm font-bold text-slate-900">{{ (booking?.totalPrice || 0) | currency }}</span>
                     </div>
                   }
                 </div>
@@ -141,16 +141,16 @@ import { VendorSidenavComponent } from '../../../../layout/vendor-sidenav/vendor
                 </div>
               } @else {
                 <div class="space-y-4">
-                  @for (tour of tours().slice(0, 4); track tour._id) {
+                  @for (tour of tours().slice(0, 4); track tour?._id || $index) {
                     <div>
                       <div class="flex items-center justify-between mb-1">
-                        <span class="text-slate-700 font-medium">{{ tour.name }}</span>
-                        <span class="font-bold text-slate-900">{{ tour.currentParticipants || 0 }}/{{ tour.maxParticipants || 0 }}</span>
+                        <span class="text-slate-700 font-medium">{{ tour?.name }}</span>
+                        <span class="font-bold text-slate-900">{{ tour?.currentParticipants || 0 }}/{{ tour?.maxParticipants || 0 }}</span>
                       </div>
                       <div class="w-full bg-slate-200 rounded-full h-2">
                         <div
                           class="bg-pink-500 h-2 rounded-full"
-                          [style.width.%]="((tour.currentParticipants || 0) / (tour.maxParticipants || 1)) * 100"
+                          [style.width.%]="((tour?.currentParticipants || 0) / (tour?.maxParticipants || 1)) * 100"
                         ></div>
                       </div>
                     </div>
@@ -168,18 +168,18 @@ import { VendorSidenavComponent } from '../../../../layout/vendor-sidenav/vendor
                 </div>
               } @else {
                 <div class="space-y-3">
-                  @for (guide of tourGuides().slice(0, 4); track guide._id) {
+                  @for (guide of tourGuides().slice(0, 4); track guide?._id || $index) {
                     <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                       <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center">
-                          <span class="font-bold text-pink-600 text-sm">{{ getInitials(guide.name) }}</span>
+                          <span class="font-bold text-pink-600 text-sm">{{ getInitials(guide?.name || '') }}</span>
                         </div>
                         <div>
-                          <p class="font-medium text-slate-900">{{ guide.name }}</p>
-                          <p class="text-sm text-slate-600">{{ guide.expertise || 'Guide' }}</p>
+                          <p class="font-medium text-slate-900">{{ guide?.name }}</p>
+                          <p class="text-sm text-slate-600">{{ guide?.expertise || 'Guide' }}</p>
                         </div>
                       </div>
-                      <span class="text-xs font-medium text-slate-600">{{ guide.toursCompleted || 0 }} tours</span>
+                      <span class="text-xs font-medium text-slate-600">{{ guide?.toursCompleted || 0 }} tours</span>
                     </div>
                   }
                 </div>
@@ -330,7 +330,8 @@ export class ToursDashboardComponent implements OnInit {
     this.activatedRoute.firstChild?.params.subscribe(() => {
       const firstChild = this.activatedRoute.firstChild;
       if (firstChild) {
-        this.currentRoute.set(firstChild.component?.name || 'dashboard');
+        const component: any = firstChild.component;
+        this.currentRoute.set(component?.name || 'dashboard');
       }
     });
   }

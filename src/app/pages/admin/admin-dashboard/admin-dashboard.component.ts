@@ -71,68 +71,68 @@ import { AdminSystemDevicesComponent } from '../admin-system-devices/admin-syste
 
             <button
               (click)="setCurrentPage('overview')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'overview' && !currentCategory()
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">dashboard</span>
-              Overview
+              <span class="material-icons w-6 shrink-0 text-center">dashboard</span>
+              <span>Overview</span>
             </button>
 
             <button
               (click)="setCurrentPage('profile')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'profile'
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">account_circle</span>
-              Profile
+              <span class="material-icons w-6 shrink-0 text-center">account_circle</span>
+              <span>Profile</span>
             </button>
 
             <button
               (click)="setCurrentPage('settings')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'settings'
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">settings</span>
-              Settings
+              <span class="material-icons w-6 shrink-0 text-center">settings</span>
+              <span>Settings</span>
             </button>
 
             <button
               (click)="setCurrentPage('roles')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'roles'
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">security</span>
-              Roles & Permissions
+              <span class="material-icons w-6 shrink-0 text-center">security</span>
+              <span>Roles & Permissions</span>
             </button>
 
             <button
               (click)="setCurrentPage('users')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'users'
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">people</span>
-              System Users
+              <span class="material-icons w-6 shrink-0 text-center">people</span>
+              <span>System Users</span>
             </button>
 
             <button
               (click)="setCurrentPage('devices')"
-              [class]="'w-full text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
+              [class]="'w-full justify-start text-left px-4 py-3 rounded-lg font-medium transition flex items-center gap-3 ' +
                 (currentPage() === 'devices'
                   ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-600'
                   : 'text-gray-700 hover:bg-gray-100')"
             >
-              <span class="material-icons">devices</span>
-              Smart Devices
+              <span class="material-icons w-6 shrink-0 text-center">devices</span>
+              <span>Smart Devices</span>
             </button>
 
             <!-- Business Categories -->
@@ -148,7 +148,7 @@ import { AdminSystemDevicesComponent } from '../admin-system-devices/admin-syste
                     : 'text-gray-700 hover:bg-gray-100')"
               >
                 <div class="flex items-center gap-3">
-                  <span class="material-icons">{{ category.icon }}</span>
+                  <span class="material-icons w-6 shrink-0 text-center">{{ category.icon }}</span>
                   <span>{{ category.name }}</span>
                 </div>
                 <span class="material-icons text-lg">chevron_right</span>

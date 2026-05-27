@@ -20,8 +20,8 @@ const getAllRooms = async (req, res) => {
     const rooms = await Room.find(filter)
       .populate("hotel", "name")
       .populate("currentGuest", "name email")
-      .populate("smartLockDevice", "deviceId deviceType tuyaDeviceId status")
-      .populate("doorSensorDevice", "deviceId deviceType tuyaDeviceId status")
+      .populate("smartLockDevice", "deviceId deviceType tuyaDeviceId ttlockDeviceId status")
+      .populate("doorSensorDevice", "deviceId deviceType tuyaDeviceId ttlockDeviceId status")
       .limit(limit * 1)
       .skip(skip)
       .sort({ roomNumber: 1 });

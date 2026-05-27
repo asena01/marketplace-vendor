@@ -77,24 +77,6 @@ import { forkJoin } from 'rxjs';
 
       </div>
 
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div class="rounded-lg border-l-4 border-blue-500 bg-white p-6 shadow-md">
-          <p class="text-sm font-medium text-slate-600">Contactless Ready Rooms</p>
-          <p class="mt-2 text-3xl font-bold text-slate-900">{{ securitySummary()?.contactlessReadyRooms || 0 }}</p>
-          <p class="mt-2 text-sm text-blue-700">Rooms equipped with smart locks</p>
-        </div>
-        <div class="rounded-lg border-l-4 border-amber-500 bg-white p-6 shadow-md">
-          <p class="text-sm font-medium text-slate-600">Monitored Only Rooms</p>
-          <p class="mt-2 text-3xl font-bold text-slate-900">{{ securitySummary()?.monitoredOnlyRooms || 0 }}</p>
-          <p class="mt-2 text-sm text-amber-700">Door sensor monitoring without digital unlock</p>
-        </div>
-        <div class="rounded-lg border-l-4 border-indigo-500 bg-white p-6 shadow-md">
-          <p class="text-sm font-medium text-slate-600">Unassigned Security Devices</p>
-          <p class="mt-2 text-3xl font-bold text-slate-900">{{ securitySummary()?.unassignedDevices || 0 }}</p>
-          <p class="mt-2 text-sm text-indigo-700">Hardware still waiting for room assignment</p>
-        </div>
-      </div>
-
       <!-- Room Status, Bookings, Reports -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Room Status -->
@@ -154,18 +136,18 @@ import { forkJoin } from 'rxjs';
             @if (bookings().length === 0) {
               <p class="text-slate-600 text-center py-4">No bookings yet</p>
             } @else {
-              @for (booking of bookings(); track booking._id) {
+              @for (booking of bookings(); track booking?._id || $index) {
                 <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                   <div>
-                    <p class="font-medium text-slate-900">{{ booking.guest.name || 'Guest' }}</p>
-                    <p class="text-sm text-slate-600">Room {{ booking.roomNumber || 'TBA' }} - {{ booking.roomType || 'Standard' }}</p>
+                    <p class="font-medium text-slate-900">{{ booking?.guest?.name || 'Guest' }}</p>
+                    <p class="text-sm text-slate-600">Room {{ booking?.roomNumber || 'TBA' }} - {{ booking?.roomType || 'Standard' }}</p>
                   </div>
                   <span class="px-3 py-1 rounded-full text-xs font-medium" [ngClass]="{
-                    'bg-emerald-100 text-emerald-700': booking.status === 'checked-in',
-                    'bg-blue-100 text-blue-700': booking.status === 'confirmed',
-                    'bg-yellow-100 text-yellow-700': booking.status === 'pending'
+                    'bg-emerald-100 text-emerald-700': booking?.status === 'checked-in',
+                    'bg-blue-100 text-blue-700': booking?.status === 'confirmed',
+                    'bg-yellow-100 text-yellow-700': booking?.status === 'pending'
                   }">
-                    {{ booking.status ? (booking.status | titlecase) : 'Pending' }}
+                    {{ booking?.status ? (booking.status | titlecase) : 'Pending' }}
                   </span>
                 </div>
               }
@@ -260,14 +242,14 @@ import { forkJoin } from 'rxjs';
         <h3 class="text-lg font-bold text-slate-900 mb-6">Staff On Duty</h3>
         @if (staffMembers().length > 0) {
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            @for (staff of staffMembers().slice(0, 6); track staff._id || staff.id) {
+            @for (staff of staffMembers().slice(0, 6); track staff?._id || staff?.id) {
               <div class="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
                 <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <span class="font-bold text-blue-600 text-sm">{{ getInitials(staff.name) }}</span>
+                  <span class="font-bold text-blue-600 text-sm">{{ getInitials(staff?.name || '') }}</span>
                 </div>
                 <div>
-                  <p class="font-medium text-slate-900">{{ staff.name }}</p>
-                  <p class="text-sm text-slate-600">{{ staff.position || 'Staff' }}</p>
+                  <p class="font-medium text-slate-900">{{ staff?.name }}</p>
+                  <p class="text-sm text-slate-600">{{ staff?.position || 'Staff' }}</p>
                 </div>
               </div>
             }
@@ -580,7 +562,7 @@ export class HotelDashboardComponent implements OnInit {
   reportPreviewMarkup = signal<SafeHtml | null>(null);
   reportEmailFeedback = signal('');
   reportEmailFeedbackType = signal<'success' | 'error' | ''>('');
-  securitySummary = signal<any>(null);
+  securitySummary = signal<any>(null); // No longer used in main dashboard, but kept for logic if needed elsewhere.
 
   hotelSidenavItems = [];
   currentRoute = signal('');
@@ -611,7 +593,8 @@ export class HotelDashboardComponent implements OnInit {
     this.activatedRoute.firstChild?.params.subscribe(() => {
       const firstChild = this.activatedRoute.firstChild;
       if (firstChild) {
-        this.currentRoute.set(firstChild.component?.name || 'dashboard');
+        const component: any = firstChild.component;
+        this.currentRoute.set(component?.name || 'dashboard');
       }
     });
   }
@@ -627,10 +610,9 @@ export class HotelDashboardComponent implements OnInit {
     forkJoin({
       details: this.hotelService.getHotelDetails(),
       stats: this.hotelService.getHotelStats(),
-      bookings: this.hotelService.getHotelBookings(1, 5),
+      bookings: this.hotelService.getHotelBookings(1, 100),
       staff: this.hotelService.getStaff(1, 10),
-      rooms: this.hotelService.getRooms(1, 100),
-      deviceAssignments: this.hotelService.getDeviceAssignments()
+      rooms: this.hotelService.getRooms(1, 1000)
     }).subscribe({
       next: (results: any) => {
         // Load hotel details
@@ -660,12 +642,10 @@ export class HotelDashboardComponent implements OnInit {
         if (results.rooms.status === 'success' && Array.isArray(results.rooms.data)) {
           const roomSummary = this.calculateRoomStatusSummary(results.rooms.data);
           this.roomStatusSummary.set(roomSummary);
-          this.totalRoomsCount.set(results.rooms.data.length);
+          // Use total from pagination if available, otherwise fallback to data length
+          const totalCount = results.rooms.pagination?.total || results.rooms.data.length;
+          this.totalRoomsCount.set(totalCount);
           console.log('✅ Room status summary calculated:', roomSummary);
-        }
-
-        if (results.deviceAssignments.status === 'success' && results.deviceAssignments.data?.summary) {
-          this.securitySummary.set(results.deviceAssignments.data.summary);
         }
 
         this.isLoading.set(false);
@@ -703,6 +683,9 @@ export class HotelDashboardComponent implements OnInit {
   }
 
   getOccupancyRate(): number {
+    if (this.stats()) {
+      return this.stats().occupancyRate || 0;
+    }
     const total = this.totalRoomsCount() || 0;
     if (total === 0) return 0;
     const occupied = this.bookings().length || 0;
@@ -715,6 +698,10 @@ export class HotelDashboardComponent implements OnInit {
   }
 
   getAvailableRooms(): number {
+    if (this.stats()) {
+      const stats = this.stats();
+      return (stats.totalRooms || 0) - (stats.occupiedRooms || 0);
+    }
     return (this.totalRoomsCount() || 0) - (this.bookings().length || 0);
   }
 

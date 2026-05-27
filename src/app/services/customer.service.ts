@@ -51,8 +51,10 @@ export interface CustomerResponse<T> {
   providedIn: 'root'
 })
 export class CustomerService {
-  private apiUrl = `https://api-qpczzmaezq-uc.a.run.app/customers`;
-  private apiUrl2 = `https://api-qpczzmaezq-uc.a.run.app`;
+  private apiUrl = `https://finsmart-track.onrender.com/customers`;
+  private apiUrl2 = `https://finsmart-track.onrender.com`;
+  /*private apiUrl = `http://localhost:5001/customers`;
+  private apiUrl2 = `http://localhost:5001`;*/
   constructor(private http: HttpClient) {}
 
   // Get business customers
@@ -175,6 +177,14 @@ export class CustomerService {
     // Call restaurants API to get orders by customer ID
     return this.http.get<CustomerResponse<any>>(
       `${this.apiUrl2}/restaurants/customer/${userId}`
+    );
+  }
+
+  updateRestaurantOrderStatus(restaurantId: string, orderId: string, status: string): Observable<CustomerResponse<any>> {
+    const userId = localStorage.getItem('userId');
+    return this.http.put<CustomerResponse<any>>(
+      `${this.apiUrl2}/restaurants/${restaurantId}/orders/${orderId}/status?userId=${userId}`,
+      { status }
     );
   }
 

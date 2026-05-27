@@ -1,5 +1,6 @@
 import FoodOrder from "../models/FoodOrder.js";
 import Booking from "../models/Booking.js";
+import { emitOrderUpdate } from "../services/chatSocketService.js";
 
 const deriveCategoryFromItems = (items = []) => {
   const drinkItems = ["juice", "coffee", "tea", "wine", "beer", "cola", "sprite", "water", "lemonade"];
@@ -132,6 +133,8 @@ const createFoodOrder = async (req, res) => {
     }
 
     const orderId = "FO-" + Date.now().toString().slice(-10);
+    const prepTime = rest.preparationTime || 20;
+    const estimatedDeliveryTime = new Date(Date.now() + prepTime * 60000);
 
     const order = new FoodOrder({
       hotel: hotelId,
@@ -141,6 +144,8 @@ const createFoodOrder = async (req, res) => {
       items,
       totalPrice,
       category: orderCategory || "mixed",
+      preparationTime: prepTime,
+      estimatedDeliveryTime,
       ...rest
     });
 
@@ -185,7 +190,7 @@ const updateFoodOrderStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    if (!["pending", "preparing", "ready", "delivering", "delivered", "cancelled"].includes(status)) {
+    if (!["pending", "preparing", "ready", "dispatched", "delivering", "delivered", "cancelled"].includes(status)) {
       return res.status(400).json({ status: "failed", message: "Invalid status" });
     }
 
@@ -193,12 +198,23 @@ const updateFoodOrderStatus = async (req, res) => {
     const now = new Date();
 
     if (status === "preparing") updates.prepStartTime = now;
-    else if (status === "ready") updates.prepEndTime = now;
+    else if (status === "ready") {
+      updates.prepEndTime = now;
+      updates.readyAt = now;
+    }
+    else if (status === "dispatched") {
+      updates.dispatchedAt = now;
+      updates.deliveryStartTime = now;
+    }
     else if (status === "delivering") updates.deliveryStartTime = now;
-    else if (status === "delivered") updates.deliveryEndTime = now;
+    else if (status === "delivered") {
+      updates.deliveryEndTime = now;
+      updates.deliveredAt = now;
+    }
 
     const order = await FoodOrder.findByIdAndUpdate(id, updates, { new: true });
     if (order) {
+      emitOrderUpdate(order);
       return res.status(200).json({
         status: "success",
         message: "Food order status updated",
@@ -218,18 +234,34 @@ const updateFoodOrderStatus = async (req, res) => {
       return res.status(404).json({ status: "failed", message: "Food order not found" });
     }
 
-    if (!["pending", "preparing", "ready", "delivered", "cancelled"].includes(status)) {
+    if (!["pending", "preparing", "ready", "dispatched", "delivered", "cancelled"].includes(status)) {
       return res.status(400).json({ status: "failed", message: "Invalid room service order status" });
     }
 
     embeddedOrder.status = status;
     if (status === "ready") {
       embeddedOrder.etaAt = now;
+      embeddedOrder.readyAt = now;
+    }
+    if (status === "dispatched") {
+      embeddedOrder.dispatchedAt = now;
     }
     if (status === "delivered") {
       embeddedOrder.deliveredAt = now;
     }
     await booking.save();
+
+    // Mock an order object for socket emission
+    emitOrderUpdate({
+      _id: embeddedOrder._id,
+      guest: booking.guest,
+      hotel: booking.hotel,
+      status: embeddedOrder.status,
+      readyAt: embeddedOrder.readyAt,
+      dispatchedAt: embeddedOrder.dispatchedAt,
+      deliveredAt: embeddedOrder.deliveredAt,
+      updatedAt: now
+    });
 
     return res.status(200).json({
       status: "success",
