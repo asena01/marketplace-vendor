@@ -87,6 +87,7 @@ export class CustomerDashboardComponent implements OnInit, OnDestroy {
       this.router.navigate(['/']);
       return;
     }
+    this.dashboardService.refreshBadges();
   }
 
   ngOnDestroy(): void {

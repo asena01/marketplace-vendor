@@ -232,6 +232,13 @@ export class CustomerService {
     );
   }
 
+  updateRoomServiceOrder(bookingId: string, orderId: string, data: any): Observable<CustomerResponse<any>> {
+    return this.http.put<CustomerResponse<any>>(
+      `${this.apiUrl2}/hotel-bookings/${bookingId}/room-service-orders/${orderId}`,
+      data
+    );
+  }
+
   requestHotelService(serviceRequestData: any): Observable<CustomerResponse<any>> {
     const { bookingId, ...data } = serviceRequestData;
     return this.http.post<CustomerResponse<any>>(

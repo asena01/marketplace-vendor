@@ -11,6 +11,8 @@ import { FoodService, Restaurant, MenuItem, CartItem as FoodCartItem } from '../
 import { DeliveryService, DeliveryServiceDefinition } from '../../services/delivery.service';
 import { ToastService } from '../../services/toast.service';
 import { apiConfig } from '../../config/api-config';
+import { CustomerDashboardService } from '../../services/customer-dashboard.service';
+import { inject } from '@angular/core';
 
 interface CartItem {
   id: string;
@@ -56,6 +58,7 @@ export class FoodComponent implements OnInit {
 
   Object = Object; // Expose Object to template
   categories: any[] = [];
+  private dashboardService = inject(CustomerDashboardService);
 
   // Get categories from MARKETPLACE_SERVICES if available
   private initCategories(): void {
@@ -840,6 +843,9 @@ export class FoodComponent implements OnInit {
           this.isProcessingOrder.set(false);
           this.clearCart();
           this.resetCheckoutForm();
+          
+          // Refresh dashboard badges to show the new food order in the timer
+          this.dashboardService.refreshBadges();
         } else {
           console.error('❌ Failed to create order');
           this.orderError.set('Failed to create order. Please try again.');

@@ -474,38 +474,33 @@ export class CustomerFoodOrdersComponent implements OnInit, OnDestroy {
   foodOrders = signal<FoodOrder[]>([]);
   selectedOrder = signal<FoodOrder | null>(null);
   viewMode = signal<'list' | 'details'>('list');
-  currentTime = signal<number>(Date.now());
+  currentTime: any;
 
-  private trackingSubscription?: () => void;
-  private timerInterval?: any;
+  private trackingSubscription?: any;
 
   constructor(
     private customerService: CustomerService, 
     private toastService: ToastService,
     private trackingService: TrackingRealtimeService,
-    private dashboardService: CustomerDashboardService
-  ) {}
+    public dashboardService: CustomerDashboardService
+  ) {
+    this.currentTime = this.dashboardService.currentTime;
+  }
 
   ngOnInit(): void {
     this.dashboardService.pageTitle.set('Food Orders');
     this.loadFoodOrders();
     this.setupRealtimeTracking();
-    this.startTimer();
   }
 
   ngOnDestroy(): void {
     if (this.trackingSubscription) {
-      this.trackingSubscription();
-    }
-    if (this.timerInterval) {
-      clearInterval(this.timerInterval);
+      this.trackingSubscription.unsubscribe();
     }
   }
 
   startTimer(): void {
-    this.timerInterval = setInterval(() => {
-      this.currentTime.set(Date.now());
-    }, 1000);
+    // Timer is now managed by CustomerDashboardService
   }
 
   getRemainingTime(order: FoodOrder): string {
@@ -537,12 +532,9 @@ export class CustomerFoodOrdersComponent implements OnInit, OnDestroy {
   }
 
   setupRealtimeTracking(): void {
-    const userId = localStorage.getItem('userId');
-    if (!userId) return;
-
-    console.log('📡 Setting up real-time tracking for customer:', userId);
-    this.trackingSubscription = this.trackingService.connectCustomer(userId, (event) => {
-      console.log('🔄 Order update received:', event);
+    console.log('📡 Listening for real-time tracking updates from dashboard service');
+    this.trackingSubscription = this.dashboardService.orderUpdated.subscribe((event) => {
+      console.log('🔄 Order update received in component:', event);
       
       // Update the list
       this.foodOrders.update(orders => 

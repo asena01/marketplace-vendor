@@ -22,7 +22,10 @@
           Explore Hotels
         </button>
         @if (!isLoggedIn()) {
-          <button (click)="authModalService.openSignup()" class="border-2 border-white text-white hover:bg-white/10 font-bold py-3 px-8 rounded-lg transition-all duration-300 cursor-pointer">
+          <button (click)="authModalService.openLogin()" class="border-2 border-white text-white hover:bg-white/10 font-bold py-3 px-8 rounded-lg transition-all duration-300 cursor-pointer">
+            Sign In
+          </button>
+          <button (click)="authModalService.openSignup()" class="bg-primary/80 hover:bg-primary text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 cursor-pointer">
             Create Account
           </button>
         }
@@ -80,7 +83,10 @@
           Browse Hotels
         </button>
         @if (!isLoggedIn()) {
-          <button (click)="authModalService.openSignup()" class="cta-button border-2 border-white text-white hover:bg-white/10 font-bold py-4 px-8 rounded-lg transition-all duration-300 cursor-pointer">
+          <button (click)="authModalService.openLogin()" class="cta-button border-2 border-white text-white hover:bg-white/10 font-bold py-4 px-8 rounded-lg transition-all duration-300 cursor-pointer">
+            Sign In
+          </button>
+          <button (click)="authModalService.openSignup()" class="cta-button bg-white/20 hover:bg-white/30 text-white font-bold py-4 px-8 rounded-lg transition-all duration-300 cursor-pointer">
             Sign Up Now
           </button>
         }

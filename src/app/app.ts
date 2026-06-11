@@ -5,6 +5,7 @@ import { LoginOverlayComponent } from './components/auth-overlay/login-overlay.c
 import { SignupOverlayComponent } from './components/auth-overlay/signup-overlay.component';
 import { ToastDisplayComponent } from './components/toast-display/toast-display.component';
 import { AuthModalService } from './services/auth-modal.service';
+import { FoodOrderTimerComponent } from './components/food-order-timer/food-order-timer.component';
 
 @Component({
   selector: 'app-root',
@@ -13,7 +14,8 @@ import { AuthModalService } from './services/auth-modal.service';
     CommonModule,
     LoginOverlayComponent,
     SignupOverlayComponent,
-    ToastDisplayComponent
+    ToastDisplayComponent,
+    FoodOrderTimerComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.css'

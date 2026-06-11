@@ -6,16 +6,58 @@
 
 .hotel-hero {
   background:
-    radial-gradient(circle at top right, rgba(96, 165, 250, 0.28), transparent 28%),
-    radial-gradient(circle at left 20%, rgba(20, 184, 166, 0.18), transparent 24%),
-    linear-gradient(135deg, #0f172a 0%, #1d4ed8 52%, #0f766e 100%);
+    radial-gradient(circle at 20% 30%, rgba(59, 130, 246, 0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(99, 102, 241, 0.15), transparent 40%),
+    linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  position: relative;
+}
+
+.hotel-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2v-4h4v-2h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2v-4h4v-2H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  mask-image: linear-gradient(to bottom, black, transparent);
 }
 
 .hotel-search-shell {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.18);
-  backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(20px);
+  transform: translateY(20px);
+}
+
+.filter-chip {
+  @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #334155;
+}
+
+.filter-chip:hover {
+  @apply border-blue-300 bg-blue-50 text-blue-700;
+}
+
+.filter-chip.active {
+  @apply border-blue-600 bg-blue-600 text-white;
+}
+
+/* Skeleton Loaders */
+.skeleton {
+  @apply bg-slate-200 animate-pulse rounded-lg;
+}
+
+.skeleton-text {
+  @apply h-4 w-3/4 mb-2;
+}
+
+.skeleton-title {
+  @apply h-6 w-1/2 mb-4;
+}
+
+.skeleton-image {
+  @apply aspect-[4/3] w-full mb-4;
 }
 
 .hotel-result-card {

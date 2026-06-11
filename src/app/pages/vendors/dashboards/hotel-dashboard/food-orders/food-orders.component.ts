@@ -12,7 +12,7 @@ interface FoodOrder {
   guestName: string;
   items: string[];
   totalPrice: number;
-  status: 'pending' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'en-route' | 'delivered' | 'cancelled';
   category: string;
   assignedStaff?: string;
   orderTime: string;
@@ -114,9 +114,11 @@ interface LinkedTask {
             >
               <option value="">All Status</option>
               <option value="pending">🟡 Pending</option>
+              <option value="confirmed">🔵 Confirmed</option>
               <option value="preparing">👨‍🍳 Preparing</option>
               <option value="ready">✅ Ready</option>
-              <option value="delivered">🚚 Delivered</option>
+              <option value="en-route">🚚 En Route</option>
+              <option value="delivered">🏁 Delivered</option>
               <option value="cancelled">❌ Cancelled</option>
             </select>
           </div>
@@ -254,6 +256,14 @@ interface LinkedTask {
                     </button>
                     @if (order.status === 'pending') {
                       <button
+                        (click)="updateStatus(order, 'confirmed')"
+                        class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition text-xs font-medium"
+                      >
+                        Confirm
+                      </button>
+                    }
+                    @if (order.status === 'confirmed') {
+                      <button
                         (click)="updateStatus(order, 'preparing')"
                         class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200 transition text-xs font-medium"
                       >
@@ -269,6 +279,14 @@ interface LinkedTask {
                       </button>
                     }
                     @if (order.status === 'ready') {
+                      <button
+                        (click)="updateStatus(order, 'en-route')"
+                        class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200 transition text-xs font-medium"
+                      >
+                        Dispatch
+                      </button>
+                    }
+                    @if (order.status === 'en-route') {
                       <button
                         (click)="updateStatus(order, 'delivered')"
                         class="px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition text-xs font-medium"
@@ -688,9 +706,11 @@ export class HotelFoodOrdersComponent implements OnInit, OnDestroy {
   getStatusIcon(status: string): string {
     const icons: { [key: string]: string } = {
       'pending': '🟡',
+      'confirmed': '🔵',
       'preparing': '👨‍🍳',
       'ready': '✅',
-      'delivered': '🚚',
+      'en-route': '🚚',
+      'delivered': '🏁',
       'cancelled': '❌'
     };
     return icons[status] || '•';
@@ -700,8 +720,10 @@ export class HotelFoodOrdersComponent implements OnInit, OnDestroy {
     const baseClass = 'px-3 py-1 rounded-full text-sm font-medium';
     const classes: { [key: string]: string } = {
       'pending': `${baseClass} bg-yellow-100 text-yellow-800`,
-      'preparing': `${baseClass} bg-blue-100 text-blue-800`,
+      'confirmed': `${baseClass} bg-blue-100 text-blue-800`,
+      'preparing': `${baseClass} bg-orange-100 text-orange-800`,
       'ready': `${baseClass} bg-emerald-100 text-emerald-800`,
+      'en-route': `${baseClass} bg-indigo-100 text-indigo-800`,
       'delivered': `${baseClass} bg-purple-100 text-purple-800`,
       'cancelled': `${baseClass} bg-red-100 text-red-800`
     };

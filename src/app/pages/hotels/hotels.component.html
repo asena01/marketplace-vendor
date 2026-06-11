@@ -16,116 +16,106 @@
   </div>-->
 
   <!-- Hero Section -->
-  <section class="hotel-hero pt-10 pb-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-    <!-- Decorative elements -->
-    <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
-    <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl -ml-32 -mb-32"></div>
-
+  <section class="hotel-hero pt-16 pb-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
     <div class="max-w-6xl mx-auto relative z-10">
-      <div class="text-white text-center mb-6 sm:mb-8">
-        <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.24em] text-blue-100 backdrop-blur-sm">
-          <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
-          Real-Time Stay Search
+      <div class="text-white text-center mb-10 sm:mb-12">
+        <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-blue-200 backdrop-blur-md">
+          <span class="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse"></span>
+          Premium Travel Experience
         </div>
-        <h1 class="mt-5 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">Find Your Perfect Stay</h1>
-        <p class="mx-auto mt-3 max-w-3xl text-base sm:text-lg text-blue-100/90">
-          Search date-aware hotel availability, compare room types, and book with a cleaner checkout flow.
+        <h1 class="mt-6 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+          Your Next Adventure <br class="hidden sm:block"> Starts Here
+        </h1>
+        <p class="mx-auto mt-6 max-w-2xl text-lg sm:text-xl text-slate-300 font-medium">
+          Discover handpicked luxury stays and boutique hotels with real-time availability.
         </p>
       </div>
 
       <!-- Search Bar -->
-      <div class="hotel-search-shell rounded-[28px] p-2 max-w-5xl mx-auto">
+      <div class="hotel-search-shell rounded-3xl p-3 max-w-5xl mx-auto">
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center">
           <!-- Location Input -->
-          <div class="flex-1 px-4 py-3 lg:py-0">
-            <label class="block text-[10px] font-bold text-blue-600 uppercase mb-0.5 tracking-wider">Location</label>
-            <div class="flex items-center gap-2 group">
-              <mat-icon class="text-blue-500 text-lg flex items-center justify-center">location_on</mat-icon>
+          <div class="flex-[1.5] px-5 py-3 lg:py-2">
+            <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Location</label>
+            <div class="flex items-center gap-3 group">
+              <mat-icon class="text-slate-400 group-focus-within:text-blue-600 transition-colors">near_me</mat-icon>
               <input
                 type="text"
                 [(ngModel)]="searchLocation"
                 (ngModelChange)="queueAvailabilityRefresh()"
-                placeholder="Where are you going?"
-                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-semibold placeholder:text-slate-400 text-sm sm:text-base"
+                placeholder="Where to next?"
+                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold placeholder:text-slate-400 text-base"
               />
             </div>
           </div>
 
           <!-- Divider -->
-          <div class="hidden lg:block w-px h-10 bg-slate-100 mx-1"></div>
+          <div class="hidden lg:block w-px h-12 bg-slate-200 mx-2"></div>
 
-          <!-- Check-in Date -->
-          <div class="flex-1 px-4 py-3 lg:py-0 border-t lg:border-t-0 border-slate-50">
-            <label class="block text-[10px] font-bold text-blue-600 uppercase mb-0.5 tracking-wider">Check In</label>
-            <div class="flex items-center gap-2 group">
-              <mat-icon class="text-blue-400 text-lg flex items-center justify-center">calendar_today</mat-icon>
+          <!-- Dates -->
+          <div class="flex-1 px-5 py-3 lg:py-2 border-t lg:border-t-0 border-slate-100">
+            <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Check In</label>
+            <div class="flex items-center gap-3 group">
+              <mat-icon class="text-slate-400 group-focus-within:text-blue-600 transition-colors">calendar_today</mat-icon>
               <input
                 type="date"
                 [(ngModel)]="checkInDate"
                 (ngModelChange)="queueAvailabilityRefresh()"
                 [min]="getMinDate()"
-                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-semibold text-sm sm:text-base cursor-pointer"
+                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold text-sm cursor-pointer"
               />
             </div>
           </div>
 
           <!-- Divider -->
-          <div class="hidden lg:block w-px h-10 bg-slate-100 mx-1"></div>
+          <div class="hidden lg:block w-px h-12 bg-slate-200 mx-2"></div>
 
-          <!-- Check-out Date -->
-          <div class="flex-1 px-4 py-3 lg:py-0 border-t lg:border-t-0 border-slate-50">
-            <label class="block text-[10px] font-bold text-blue-600 uppercase mb-0.5 tracking-wider">Check Out</label>
-            <div class="flex items-center gap-2 group">
-              <mat-icon class="text-blue-400 text-lg flex items-center justify-center">event</mat-icon>
+          <div class="flex-1 px-5 py-3 lg:py-2 border-t lg:border-t-0 border-slate-100">
+            <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Check Out</label>
+            <div class="flex items-center gap-3 group">
+              <mat-icon class="text-slate-400 group-focus-within:text-blue-600 transition-colors">event</mat-icon>
               <input
                 type="date"
                 [(ngModel)]="checkOutDate"
                 (ngModelChange)="queueAvailabilityRefresh()"
                 [min]="checkInDate()"
-                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-semibold text-sm sm:text-base cursor-pointer"
+                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold text-sm cursor-pointer"
               />
             </div>
           </div>
 
           <!-- Divider -->
-          <div class="hidden lg:block w-px h-10 bg-slate-100 mx-1"></div>
+          <div class="hidden lg:block w-px h-12 bg-slate-200 mx-2"></div>
 
           <!-- Guests Selection -->
-          <div class="flex-1 px-4 py-3 lg:py-0 border-t lg:border-t-0 border-slate-50 relative group">
-            <label class="block text-[10px] font-bold text-blue-600 uppercase mb-0.5 tracking-wider">Guests</label>
-            <div class="flex items-center gap-2">
-              <mat-icon class="text-blue-400 text-lg flex items-center justify-center">group</mat-icon>
+          <div class="flex-1 px-5 py-3 lg:py-2 border-t lg:border-t-0 border-slate-100 relative group">
+            <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Guests</label>
+            <div class="flex items-center gap-3">
+              <mat-icon class="text-slate-400 group-focus-within:text-blue-600 transition-colors">people</mat-icon>
               <select
                 [(ngModel)]="guests"
                 (ngModelChange)="queueAvailabilityRefresh()"
-                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-semibold appearance-none cursor-pointer text-sm sm:text-base"
+                class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold appearance-none cursor-pointer text-sm"
               >
                 <option [value]="1">1 Guest</option>
                 <option [value]="2">2 Guests</option>
                 <option [value]="3">3 Guests</option>
                 <option [value]="4">4+ Guests</option>
               </select>
-              <mat-icon class="text-slate-300 text-sm pointer-events-none absolute right-4 lg:right-2 top-1/2 mt-2">expand_more</mat-icon>
             </div>
           </div>
 
           <!-- Search Button -->
-          <div class="p-1.5 lg:ml-2">
+          <div class="p-2 lg:ml-4">
             <button
               (click)="search()"
-              class="w-full lg:w-auto lg:aspect-square lg:h-14 bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl font-bold hover:shadow-lg hover:shadow-blue-200 active:scale-95 transition-all flex items-center justify-center gap-2 px-8 lg:px-0 shadow-md group"
+              class="w-full lg:w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20 active:scale-95 transition-all group"
             >
-              <mat-icon class="lg:text-2xl group-hover:scale-110 transition-transform">search</mat-icon>
-              <span class="lg:hidden">Search Hotels</span>
+              <mat-icon class="group-hover:rotate-12 transition-transform">search</mat-icon>
+              <span class="lg:hidden ml-2 font-black uppercase tracking-widest text-xs">Search Now</span>
             </button>
           </div>
         </div>
-      </div>
-
-      <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-blue-100/90">
-        <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Live availability</span>
-        <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Clear nightly pricing</span>
-        <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Room-by-room comparison</span>
       </div>
     </div>
   </section>
@@ -243,134 +233,149 @@
           </div>
         </aside>
 
-        <!-- Mobile Filter Sidebar - Only visible when opened -->
+        <!-- Mobile Filter Sidebar -->
         @if (showFilterSidebar()) {
-        <aside class="fixed inset-0 z-50 md:hidden filter-sidebar-mobile">
-          <div class="fixed inset-0 bg-black/50" (click)="showFilterSidebar.set(false)"></div>
-          <div class="fixed left-0 top-0 bottom-0 w-80 bg-white shadow-xl overflow-y-auto animate-slide-in">
-            <div class="p-6">
-              <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-bold text-slate-900">Filters</h3>
-                <button
-                  (click)="showFilterSidebar.set(false)"
-                  class="text-2xl font-bold hover:text-gray-600"
-                >
-                  ✕
+          <aside class="fixed inset-0 z-[100] md:hidden">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" (click)="showFilterSidebar.set(false)"></div>
+            <div class="absolute bottom-0 left-0 right-0 max-h-[90vh] bg-white rounded-t-[40px] shadow-2xl overflow-y-auto animate-slide-up flex flex-col">
+              <div class="sticky top-0 bg-white px-8 py-6 border-b border-slate-100 flex items-center justify-between z-10">
+                <h3 class="text-xl font-black text-slate-900 uppercase tracking-widest">Filters</h3>
+                <button (click)="showFilterSidebar.set(false)" class="h-10 w-10 flex items-center justify-center rounded-full bg-slate-100 text-slate-900">
+                  <mat-icon>close</mat-icon>
                 </button>
               </div>
 
-              <button
-                (click)="clearFilters(); showFilterSidebar.set(false)"
-                class="w-full mb-6 text-sm text-emerald-600 hover:text-emerald-700 font-semibold py-2 border-b border-gray-200"
-              >
-                Clear All
-              </button>
-
-              <!-- Price Range Filter Mobile -->
-              <div class="mb-6 pb-6 border-b border-gray-200">
-                <h4 class="font-semibold text-gray-900 mb-3">Price Range</h4>
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-600">Min:</span>
-                    <span class="font-bold text-emerald-600">{{ formatPrice(priceRange()[0]) }}</span>
+              <div class="p-8 space-y-10 pb-24">
+                <!-- Price Range Filter Mobile -->
+                <div class="space-y-6">
+                  <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Price Range</h4>
+                  <div class="space-y-4">
+                    <div class="flex justify-between items-end">
+                      <div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Min</p>
+                        <p class="text-xl font-black text-blue-600">{{ formatPrice(priceRange()[0]) }}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Max</p>
+                        <p class="text-xl font-black text-blue-600">{{ formatPrice(priceRange()[1]) }}</p>
+                      </div>
+                    </div>
+                    <div class="space-y-4 pt-2">
+                      <input type="range" [min]="0" [max]="maxPrice()" [value]="priceRange()[0]" (input)="priceRange.set([+$any($event.target).value, priceRange()[1]])" class="w-full accent-blue-600 h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer" />
+                      <input type="range" [min]="0" [max]="maxPrice()" [value]="priceRange()[1]" (input)="priceRange.set([priceRange()[0], +$any($event.target).value])" class="w-full accent-blue-600 h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer" />
+                    </div>
                   </div>
-                  <input
-                    type="range"
-                    [min]="0"
-                    [max]="maxPrice()"
-                    [value]="priceRange()[0]"
-                    (change)="priceRange.set([+$event.target!.value, priceRange()[1]]); currentPage.set(1)"
-                    class="w-full"
-                  />
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-600">Max:</span>
-                    <span class="font-bold text-emerald-600">{{ formatPrice(priceRange()[1]) }}</span>
+                </div>
+
+                <!-- Rating Filter Mobile -->
+                <div class="space-y-6">
+                  <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Minimum Rating</h4>
+                  <div class="flex flex-wrap gap-3">
+                    @for (rating of [0, 3, 3.5, 4, 4.5]; track rating) {
+                      <button 
+                        (click)="minRating.set(rating)"
+                        [class]="'px-5 py-3 rounded-2xl border-2 font-bold transition-all ' + 
+                          (minRating() === rating ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-100 bg-white text-slate-500')"
+                      >
+                        @if (rating === 0) { All } @else { ★ {{ rating }}+ }
+                      </button>
+                    }
                   </div>
-                  <input
-                    type="range"
-                    [min]="0"
-                    [max]="maxPrice()"
-                    [value]="priceRange()[1]"
-                    (change)="priceRange.set([priceRange()[0], +$event.target!.value]); currentPage.set(1)"
-                    class="w-full"
-                  />
+                </div>
+
+                <!-- Property Type Filter Mobile -->
+                <div class="space-y-6">
+                  <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Property Type</h4>
+                  <div class="flex flex-wrap gap-2">
+                    @for (type of uniquePropertyTypes(); track type) {
+                      <button 
+                        (click)="togglePropertyType(type)"
+                        [class]="'px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-all ' + 
+                          (selectedPropertyTypes().includes(type) ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-100 bg-white text-slate-500')"
+                      >
+                        {{ type }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Amenities Filter Mobile -->
+                <div class="space-y-6">
+                  <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Amenities</h4>
+                  <div class="flex flex-wrap gap-2">
+                    @for (amenity of uniqueAmenities(); track amenity) {
+                      <button 
+                        (click)="toggleAmenity(amenity)"
+                        [class]="'px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-all ' + 
+                          (selectedAmenities().includes(amenity) ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-100 bg-white text-slate-500')"
+                      >
+                        {{ amenity }}
+                      </button>
+                    }
+                  </div>
                 </div>
               </div>
 
-              <!-- Rating Filter Mobile -->
-              <div class="mb-6 pb-6 border-b border-gray-200">
-                <h4 class="font-semibold text-gray-900 mb-3">Minimum Rating</h4>
-                <div class="space-y-2">
-                  @for (rating of [0, 3, 3.5, 4, 4.5]; track rating) {
-                    <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                      <input
-                        type="radio"
-                        [value]="rating"
-                        [(ngModel)]="minRating"
-                        (change)="currentPage.set(1); showFilterSidebar.set(false)"
-                        class="w-4 h-4"
-                      />
-                      <span class="text-sm text-gray-700">
-                        @if (rating === 0) {
-                          All Ratings
-                        } @else {
-                          ⭐ {{ rating }}+
-                        }
-                      </span>
-                    </label>
-                  }
-                </div>
-              </div>
-
-              <!-- Property Type Filter Mobile -->
-              <div class="mb-6 pb-6 border-b border-gray-200">
-                <h4 class="font-semibold text-gray-900 mb-3">Property Type</h4>
-                <div class="space-y-2">
-                  @for (type of uniquePropertyTypes(); track type) {
-                    <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedPropertyTypes().includes(type)"
-                        (change)="togglePropertyType(type)"
-                        class="w-4 h-4"
-                      />
-                      <span class="text-sm text-gray-700">{{ type }}</span>
-                    </label>
-                  }
-                </div>
-              </div>
-
-              <!-- Amenities Filter Mobile -->
-              <div class="mb-6">
-                <h4 class="font-semibold text-gray-900 mb-3">Amenities</h4>
-                <div class="space-y-2">
-                  @for (amenity of uniqueAmenities(); track amenity) {
-                    <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedAmenities().includes(amenity)"
-                        (change)="toggleAmenity(amenity)"
-                        class="w-4 h-4"
-                      />
-                      <span class="text-sm text-gray-700">{{ amenity }}</span>
-                    </label>
-                  }
-                </div>
+              <!-- Bottom Actions -->
+              <div class="fixed bottom-0 left-0 right-0 p-6 bg-white/80 backdrop-blur-md border-t border-slate-100 flex gap-4 z-20">
+                <button (click)="clearFilters(); showFilterSidebar.set(false)" class="flex-1 py-4 font-black text-slate-500 hover:text-slate-900 transition">Reset</button>
+                <button (click)="showFilterSidebar.set(false)" class="flex-2 px-12 py-4 bg-slate-900 text-white rounded-2xl font-black shadow-xl shadow-slate-200">Show Results</button>
               </div>
             </div>
-          </div>
-        </aside>
+          </aside>
         }
 
         <!-- Hotels List -->
         <div class="flex-1 min-w-0">
+          <!-- Active Filter Chips -->
+          @if (hasActiveFilters()) {
+            <div class="mb-6 flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-widest mr-2">Active Filters:</span>
+              
+              @if (minRating() > 0) {
+                <div class="filter-chip active" (click)="minRating.set(0)">
+                  <span>★ {{ minRating() }}+</span>
+                  <mat-icon class="text-xs">close</mat-icon>
+                </div>
+              }
+
+              @for (type of selectedPropertyTypes(); track type) {
+                <div class="filter-chip active" (click)="togglePropertyType(type)">
+                  <span>{{ type }}</span>
+                  <mat-icon class="text-xs">close</mat-icon>
+                </div>
+              }
+
+              @for (amenity of selectedAmenities(); track amenity) {
+                <div class="filter-chip active" (click)="toggleAmenity(amenity)">
+                  <span>{{ amenity }}</span>
+                  <mat-icon class="text-xs">close</mat-icon>
+                </div>
+              }
+
+              <button (click)="clearFilters()" class="text-xs font-bold text-blue-600 hover:text-blue-800 ml-2">
+                Reset All
+              </button>
+            </div>
+          }
+
           <!-- Loading State -->
           @if (isLoadingHotels()) {
-            <div class="py-12 text-center">
-              <div class="inline-block">
-                <div class="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
-                <p class="text-gray-600 font-semibold">Discovering premium stays...</p>
-              </div>
+            <div class="space-y-6">
+              @for (i of [1,2,3]; track i) {
+                <div class="bg-white rounded-[26px] p-6 border border-slate-100 shadow-sm flex flex-col sm:flex-row gap-6">
+                  <div class="w-full sm:w-56 h-40 skeleton rounded-2xl"></div>
+                  <div class="flex-1 py-1">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text w-1/2"></div>
+                    <div class="mt-6 flex justify-between items-end">
+                      <div class="skeleton h-10 w-32"></div>
+                      <div class="skeleton h-12 w-40 rounded-xl"></div>
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
           }
 
@@ -715,520 +720,423 @@
         ></app-identity-verification>
       }
 
-      <div class="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white shadow-2xl" [class.opacity-50]="showIdentityVerification()">
-        <!-- Header -->
-        <div class="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white p-6 border-b border-emerald-800">
-          <div class="flex items-center justify-between">
+      <div class="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white shadow-2xl flex flex-col" [class.opacity-50]="showIdentityVerification()">
+        <!-- Header & Stepper Progress -->
+        <div class="bg-slate-900 text-white p-6 sticky top-0 z-20">
+          <div class="flex items-center justify-between mb-8">
             <div>
-              <h2 class="text-2xl font-bold">{{ hotel!.name }}</h2>
-              <p class="text-emerald-100 text-sm">{{ hotel!.location }} • {{ room!.type }}</p>
+              <h2 class="text-2xl font-black tracking-tight">{{ hotel!.name }}</h2>
+              <p class="text-slate-400 text-sm font-bold uppercase tracking-widest mt-1">{{ room!.type }}</p>
             </div>
-            <button (click)="closeBooking()" class="text-3xl font-bold hover:text-emerald-100 transition">✕</button>
+            <button (click)="closeBooking()" class="h-10 w-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition text-2xl">✕</button>
+          </div>
+
+          <!-- Stepper Progress Bar -->
+          <div class="relative px-4">
+            <div class="absolute top-1/2 left-4 right-4 h-0.5 bg-slate-800 -translate-y-1/2"></div>
+            <div 
+              class="absolute top-1/2 left-4 h-0.5 bg-blue-500 -translate-y-1/2 transition-all duration-500"
+              [style.width.%]="(currentBookingStep() - 1) * 33.33"
+            ></div>
+            
+            <div class="relative flex justify-between">
+              @for (step of [1,2,3,4]; track step) {
+                <div class="flex flex-col items-center">
+                  <div 
+                    [class]="'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm z-10 transition-all duration-300 ' + 
+                      (currentBookingStep() >= step ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-500')"
+                  >
+                    @if (currentBookingStep() > step) {
+                      <mat-icon class="text-base">check</mat-icon>
+                    } @else {
+                      {{ step }}
+                    }
+                  </div>
+                  <span class="mt-2 text-[10px] font-black uppercase tracking-widest text-slate-500" [class.text-blue-400]="currentBookingStep() === step">
+                    @switch (step) {
+                      @case (1) { Review }
+                      @case (2) { Guests }
+                      @case (3) { Payment }
+                      @case (4) { Finalize }
+                    }
+                  </span>
+                </div>
+              }
+            </div>
           </div>
         </div>
 
         <!-- Content -->
-        <div class="p-6 space-y-6">
-          <!-- Availability Status -->
-          <div class="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
-            <span class="text-2xl">✅</span>
-            <div>
-              <p class="font-bold text-green-900">Room Available</p>
-              <p class="text-sm text-green-700">This room is available for your selected dates</p>
-            </div>
-          </div>
-
-          <!-- Edit Trip Dates -->
-          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-4">
-            <h3 class="font-bold text-gray-900 mb-3">Trip Dates</h3>
-            <div class="grid md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Check In *</label>
-                <input
-                  type="date"
-                  [(ngModel)]="checkInDate"
-                  [min]="getMinDate()"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+        <div class="p-8 space-y-8 flex-1">
+          @if (bookingSuccess()) {
+            <!-- Success State -->
+            <div class="py-12 text-center space-y-6 animate-scale-in">
+              <div class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-xl shadow-emerald-100">
+                <mat-icon class="text-5xl">verified</mat-icon>
               </div>
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Check Out *</label>
-                <input
-                  type="date"
-                  [(ngModel)]="checkOutDate"
-                  [min]="checkInDate()"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+              <div class="space-y-2">
+                <h3 class="text-3xl font-black text-slate-900">Booking Confirmed!</h3>
+                <p class="text-slate-500 font-medium text-lg">
+                  {{ bookingStatusMessage() || 'Your stay at ' + hotel!.name + ' has been successfully booked.' }}
+                </p>
+              </div>
+              
+              <div class="pt-8 flex flex-col sm:flex-row gap-4 justify-center">
+                <button (click)="closeBooking()" class="px-10 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 transition shadow-xl shadow-slate-200">
+                  Manage My Bookings
+                </button>
+                <button (click)="closeBooking()" class="px-10 py-4 bg-white border-2 border-slate-200 text-slate-900 rounded-2xl font-black hover:bg-slate-50 transition">
+                  Back to Explorer
+                </button>
               </div>
             </div>
-          </div>
+          } @else {
+            <!-- Step 1: Review & Dates -->
+            @if (currentBookingStep() === 1) {
+              <div class="animate-fade-in space-y-8">
+                <div class="bg-blue-50 border border-blue-100 rounded-3xl p-6 flex items-start gap-4">
+                  <div class="p-3 bg-white rounded-2xl shadow-sm text-blue-600">
+                    <mat-icon>info</mat-icon>
+                  </div>
+                  <div>
+                    <h4 class="font-black text-blue-900 text-lg">Review your selection</h4>
+                    <p class="text-blue-700 text-sm mt-1 leading-relaxed">
+                      Confirm your dates and room choice before proceeding to guest information.
+                    </p>
+                  </div>
+                </div>
 
-          <!-- Trip Summary -->
-          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-3">Trip Summary</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div>
-                <span class="text-gray-600">Check In</span>
-                <p class="font-bold text-gray-900">{{ checkInDate() }}</p>
-              </div>
-              <div>
-                <span class="text-gray-600">Check Out</span>
-                <p class="font-bold text-gray-900">{{ checkOutDate() }}</p>
-              </div>
-              <div>
-                <span class="text-gray-600">Duration</span>
-                <p class="font-bold text-gray-900">{{ calculateStayDays() }} night(s)</p>
-              </div>
-              <div>
-                <span class="text-gray-600">Rooms</span>
-                <p class="font-bold text-gray-900">{{ rooms() }} room(s)</p>
-              </div>
-            </div>
-          </div>
+                <div class="grid lg:grid-cols-2 gap-8">
+                  <div class="space-y-6">
+                    <!-- Dates -->
+                    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+                      <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Travel Dates</h3>
+                      <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                          <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Check In</label>
+                          <input type="date" [(ngModel)]="checkInDate" [min]="getMinDate()" class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold text-sm" />
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                          <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Check Out</label>
+                          <input type="date" [(ngModel)]="checkOutDate" [min]="checkInDate()" class="w-full bg-transparent border-none p-0 focus:ring-0 text-slate-900 font-bold text-sm" />
+                        </div>
+                      </div>
+                      <div class="pt-2 flex items-center justify-between text-sm font-bold text-slate-600">
+                        <span>Total Stay:</span>
+                        <span class="text-blue-600">{{ calculateStayDays() }} Night(s)</span>
+                      </div>
+                    </div>
 
-          <!-- Room Details -->
-          <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-            <h3 class="font-bold text-gray-900 mb-3">Room Details</h3>
-            <div class="flex items-start justify-between">
-              <div>
-                <p class="text-sm text-gray-600">Room Type</p>
-                <p class="font-bold text-gray-900">{{ room!.type }}</p>
-                <p class="text-sm text-gray-600 mt-2">Bed: {{ room!.bedType }}</p>
-                <p class="text-sm text-gray-600">Capacity: Up to {{ room!.maxGuests }} guest(s)</p>
-              </div>
-              <div class="text-right">
-                <p class="text-sm text-gray-600">Price per night</p>
-                <p class="text-2xl font-bold text-emerald-600">{{ formatPrice(room!.price) }}</p>
-              </div>
-            </div>
-          </div>
+                    <!-- Room Summary -->
+                    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                      <div class="h-48 relative">
+                        @let roomImgIndex = getRoomImageIndex(room!.id);
+                        <img [src]="room!.images && room!.images.length > 0 ? room!.images[roomImgIndex] : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=800'" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                        <div class="absolute bottom-4 left-4 text-white">
+                          <p class="text-[10px] font-black uppercase tracking-widest text-white/80">Selected Room</p>
+                          <h4 class="text-xl font-black">{{ room!.type }}</h4>
+                        </div>
+                      </div>
+                      <div class="p-6 space-y-3">
+                        <div class="flex items-center gap-2 text-sm font-bold text-slate-600">
+                          <mat-icon class="text-blue-500">king_bed</mat-icon>
+                          {{ room!.bedType }}
+                        </div>
+                        <div class="flex items-center gap-2 text-sm font-bold text-slate-600">
+                          <mat-icon class="text-blue-500">people</mat-icon>
+                          Up to {{ room!.maxGuests }} Guests
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-          <!-- Room Images Carousel -->
-          @if (room!.images && room!.images.length > 0) {
-            <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-              <h3 class="font-bold text-gray-900 mb-3">Room Photos</h3>
-              <div class="relative bg-gradient-to-br from-gray-200 to-gray-100 rounded-lg h-64 flex items-center justify-center overflow-hidden group">
-                @let roomImgIndex = getRoomImageIndex(room!.id);
-                <img [src]="room!.images[roomImgIndex]" [alt]="room!.bedType" class="w-full h-full object-cover" />
+                  <div class="space-y-6">
+                    <!-- Pricing -->
+                    <div class="bg-slate-900 text-white rounded-3xl p-8 space-y-6">
+                      <h3 class="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Price Details</h3>
+                      <div class="space-y-4">
+                        <div class="flex justify-between text-sm font-medium">
+                          <span class="text-slate-400">{{ room!.type }} × {{ calculateStayDays() }} nights</span>
+                          <span class="font-bold">{{ formatPrice(room!.price * calculateStayDays()) }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-medium">
+                          <span class="text-slate-400">Service Fee</span>
+                          <span class="text-emerald-400">Included</span>
+                        </div>
+                        <div class="pt-6 border-t border-slate-800 flex justify-between items-end">
+                          <div>
+                            <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total Price</p>
+                            <p class="text-3xl font-black text-blue-400 mt-1">{{ formatPrice(calculateTotalPrice()) }}</p>
+                          </div>
+                          <p class="text-[10px] text-slate-500 font-bold mb-1">Tax included</p>
+                        </div>
+                      </div>
+                    </div>
 
-                @if (room!.images.length > 1) {
-                  <button
-                    (click)="previousRoomImage(room!.id)"
-                    class="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
-                  >
-                    ←
-                  </button>
-                  <button
-                    (click)="nextRoomImage(room!.id)"
-                    class="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
-                  >
-                    →
-                  </button>
-                  <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm bg-gray-900/70 text-white px-3 py-2 rounded-full">
-                    {{ roomImgIndex + 1 }}/{{ room!.images.length }}
+                    <!-- Availability Badge -->
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-center gap-3">
+                      <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center text-emerald-600 shadow-sm">
+                        <mat-icon>check_circle</mat-icon>
+                      </div>
+                      <div>
+                        <p class="text-sm font-black text-emerald-900">Instantly Bookable</p>
+                        <p class="text-xs font-bold text-emerald-700">Confirmation is immediate</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Step 2: Guest Information -->
+            @if (currentBookingStep() === 2) {
+              <div class="animate-fade-in space-y-8">
+                <div class="max-w-2xl mx-auto space-y-8">
+                  <div class="text-center">
+                    <h3 class="text-2xl font-black text-slate-900">Who's checking in?</h3>
+                    <p class="text-slate-500 font-medium mt-2">Please provide the details of the primary guest.</p>
+                  </div>
+
+                  <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 space-y-6">
+                    <div class="grid sm:grid-cols-2 gap-6">
+                      <div class="space-y-2 sm:col-span-2">
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Full Name</label>
+                        <div class="relative">
+                          <mat-icon class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">person</mat-icon>
+                          <input
+                            type="text"
+                            [(ngModel)]="customerName"
+                            placeholder="John Doe"
+                            class="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white rounded-2xl transition-all font-bold outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="space-y-2">
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Email Address</label>
+                        <div class="relative">
+                          <mat-icon class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">email</mat-icon>
+                          <input
+                            type="email"
+                            [(ngModel)]="customerEmail"
+                            placeholder="john@example.com"
+                            class="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white rounded-2xl transition-all font-bold outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="space-y-2">
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Phone Number</label>
+                        <div class="relative">
+                          <mat-icon class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">phone</mat-icon>
+                          <input
+                            type="tel"
+                            [(ngModel)]="customerPhone"
+                            placeholder="+1 (555) 000-0000"
+                            class="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white rounded-2xl transition-all font-bold outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="space-y-2 sm:col-span-2">
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Special Requests (Optional)</label>
+                        <textarea
+                          [(ngModel)]="specialRequests"
+                          placeholder="Late check-in, high floor, etc."
+                          rows="3"
+                          class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white rounded-2xl transition-all font-bold outline-none resize-none"
+                        ></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Step 3: Payment & Options -->
+            @if (currentBookingStep() === 3) {
+              <div class="animate-fade-in space-y-8">
+                <!-- Check-in Method -->
+                @if (isSelectedHotelContactless()) {
+                  <div class="space-y-4">
+                    <h3 class="text-xl font-black text-slate-900">Check-in Preference</h3>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                      <button
+                        (click)="useContactlessCheckIn.set(true)"
+                        [class]="'p-6 rounded-3xl border-2 text-left transition-all ' + 
+                          (useContactlessCheckIn() ? 'border-blue-600 bg-blue-50 shadow-lg shadow-blue-100' : 'border-slate-100 bg-white hover:border-slate-200')"
+                      >
+                        <div class="h-12 w-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-blue-200">
+                          <mat-icon>verified_user</mat-icon>
+                        </div>
+                        <h4 class="font-black text-slate-900">Digital Self Check-in</h4>
+                        <p class="text-slate-500 text-sm mt-2 leading-relaxed">
+                          Verify identity via app and receive your digital room key instantly. Skip the front desk.
+                        </p>
+                      </button>
+
+                      <button
+                        (click)="useContactlessCheckIn.set(false)"
+                        [class]="'p-6 rounded-3xl border-2 text-left transition-all ' + 
+                          (!useContactlessCheckIn() ? 'border-slate-900 bg-slate-50' : 'border-slate-100 bg-white hover:border-slate-200')"
+                      >
+                        <div class="h-12 w-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-4 shadow-lg shadow-slate-200">
+                          <mat-icon>meeting_room</mat-icon>
+                        </div>
+                        <h4 class="font-black text-slate-900">Classic Front Desk</h4>
+                        <p class="text-slate-500 text-sm mt-2 leading-relaxed">
+                          Check in with the concierge on arrival. Perfect if you prefer personal assistance.
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                <!-- Payment Methods -->
+                @if (!useContactlessCheckIn()) {
+                  <div class="space-y-6">
+                    <h3 class="text-xl font-black text-slate-900">Payment Method</h3>
+                    <div class="flex flex-wrap gap-3">
+                      @for (method of getPaymentMethods(); track method.id) {
+                        <button
+                          (click)="selectedPaymentMethod.set(method.id)"
+                          [class]="'px-6 py-4 rounded-2xl border-2 transition-all flex items-center gap-3 ' +
+                            (selectedPaymentMethod() === method.id
+                              ? 'border-blue-600 bg-blue-50 font-black text-blue-700'
+                              : 'border-slate-100 bg-white hover:border-slate-200 font-bold text-slate-600')"
+                        >
+                          <span class="text-2xl">{{ method.icon }}</span>
+                          <span class="text-sm">{{ method.name }}</span>
+                        </button>
+                      }
+                    </div>
+
+                    <!-- Card Form -->
+                    @if (selectedPaymentMethod() === 'credit-card' || selectedPaymentMethod() === 'debit-card') {
+                      <div class="bg-slate-50 rounded-3xl p-8 space-y-6 border border-slate-100 animate-fade-in">
+                        <div class="space-y-2">
+                          <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Card Number</label>
+                          <input type="text" [(ngModel)]="cardNumber" placeholder="0000 0000 0000 0000" class="w-full p-4 bg-white border-2 border-transparent focus:border-blue-500 rounded-2xl font-bold outline-none shadow-sm" />
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-6">
+                          <div class="space-y-2">
+                            <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">Expiry Date</label>
+                            <div class="flex gap-3">
+                              <select [(ngModel)]="expiryMonth" class="flex-1 p-4 bg-white border-2 border-transparent focus:border-blue-500 rounded-2xl font-bold outline-none shadow-sm appearance-none">
+                                <option value="">MM</option>
+                                @for (m of [1,2,3,4,5,6,7,8,9,10,11,12]; track m) {
+                                  <option [value]="m.toString().padStart(2, '0')">{{ m.toString().padStart(2, '0') }}</option>
+                                }
+                              </select>
+                              <select [(ngModel)]="expiryYear" class="flex-1 p-4 bg-white border-2 border-transparent focus:border-blue-500 rounded-2xl font-bold outline-none shadow-sm appearance-none">
+                                <option value="">YY</option>
+                                @for (y of [2025,2026,2027,2028,2029,2030]; track y) {
+                                  <option [value]="y.toString().slice(-2)">{{ y }}</option>
+                                }
+                              </select>
+                            </div>
+                          </div>
+                          <div class="space-y-2">
+                            <label class="block text-xs font-black text-slate-400 uppercase tracking-widest">CVV</label>
+                            <input type="password" [(ngModel)]="cvv" placeholder="***" maxlength="4" class="w-full p-4 bg-white border-2 border-transparent focus:border-blue-500 rounded-2xl font-bold outline-none shadow-sm" />
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="bg-blue-600 rounded-3xl p-8 text-white relative overflow-hidden">
+                    <mat-icon class="absolute -right-8 -top-8 text-[200px] opacity-10">qr_code_scanner</mat-icon>
+                    <div class="relative z-10 space-y-4">
+                      <h4 class="text-2xl font-black">Ready for Digital Check-in</h4>
+                      <p class="text-blue-100 font-medium leading-relaxed max-w-lg">
+                        You'll be prompted to complete identity verification immediately after booking. Your digital key will be issued once verified.
+                      </p>
+                    </div>
                   </div>
                 }
               </div>
-            </div>
-          }
+            }
 
-          <!-- Guest Information -->
-          <div class="bg-gray-50 rounded-lg p-4 space-y-4 border border-gray-200">
-            <h3 class="font-bold text-gray-900">Guest Information</h3>
-
-            <div>
-              <label class="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
-              <input
-                type="text"
-                [(ngModel)]="customerName"
-                placeholder="Enter your full name"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                <input
-                  type="email"
-                  [(ngModel)]="customerEmail"
-                  placeholder="your.email@example.com"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
-                <input
-                  type="tel"
-                  [(ngModel)]="customerPhone"
-                  placeholder="+1 (555) 000-0000"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-sm font-semibold text-gray-700 mb-2">Special Requests</label>
-              <textarea
-                [(ngModel)]="specialRequests"
-                placeholder="Any special requests or preferences?"
-                rows="3"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              ></textarea>
-            </div>
-          </div>
-
-          <!-- Pricing Summary -->
-          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-3">Pricing Summary</h3>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-gray-600">{{ room!.type }} × {{ calculateStayDays() }} night(s)</span>
-                <span class="font-bold">{{ formatPrice(room!.price * calculateStayDays()) }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-600">Number of rooms</span>
-                <span class="font-bold">× {{ rooms() }}</span>
-              </div>
-              <div class="border-t border-emerald-300 pt-2 flex justify-between text-lg">
-                <span class="font-bold text-gray-900">Total Price</span>
-                <span class="font-bold text-emerald-600">{{ formatPrice(calculateTotalPrice()) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Checkout Method Selection - ONLY IF HOTEL SUPPORTS CONTACTLESS -->
-          @if (isSelectedHotelContactless()) {
-          <div class="overflow-hidden rounded-[28px] border border-cyan-200 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_38%),linear-gradient(135deg,_#ecfeff,_#f8fafc_58%,_#eef2ff)] shadow-sm">
-            <div class="border-b border-cyan-200/80 px-5 py-4">
-              <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                  <p class="text-xs font-black uppercase tracking-[0.28em] text-cyan-700">Recommended For This Hotel</p>
-                  <h3 class="mt-2 text-2xl font-black tracking-tight text-slate-900">Choose how the guest will check in</h3>
-                  <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                    Self check-in is available here. Guests can verify identity with booking reference, passport capture, selfie video and liveness before the smart lock key is issued.
-                  </p>
+            <!-- Step 4: Finalize -->
+            @if (currentBookingStep() === 4) {
+              <div class="animate-fade-in space-y-8">
+                <div class="text-center">
+                  <h3 class="text-2xl font-black text-slate-900">Final Confirmation</h3>
+                  <p class="text-slate-500 font-medium mt-2">One last look before we secure your stay.</p>
                 </div>
-                <div class="rounded-2xl border border-cyan-200 bg-white/80 px-4 py-3 text-sm shadow-sm">
-                  <p class="font-black text-slate-900">Flow preview</p>
-                  <p class="mt-1 text-slate-500">Reference → Passport OCR → Face match → Smart key</p>
-                </div>
-              </div>
-            </div>
 
-            <div class="grid gap-4 p-5 md:grid-cols-2">
-              <button
-                (click)="useContactlessCheckIn.set(true)"
-                [class]="'rounded-[28px] border-2 p-5 text-left transition-all md:min-h-[360px] ' +
-                  (useContactlessCheckIn()
-                    ? 'border-cyan-500 bg-slate-950 text-white shadow-xl shadow-cyan-100'
-                    : 'border-cyan-200 bg-white text-slate-900 hover:border-cyan-400 hover:shadow-md')"
-              >
-                <div class="flex h-full flex-col justify-between gap-6">
-                  <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0 flex-1 pr-2">
-                      <div class="inline-flex rounded-full bg-cyan-400 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-slate-950">
-                        Self Check-In
+                <div class="grid md:grid-cols-2 gap-8">
+                  <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 space-y-6">
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Reservation Summary</h4>
+                    <div class="space-y-4">
+                      <div class="flex justify-between border-b border-slate-50 pb-4">
+                        <span class="text-slate-500 font-bold">Guest</span>
+                        <span class="text-slate-900 font-black">{{ customerName() }}</span>
                       </div>
-                      <h4 class="mt-4 text-xl font-black">Verify once, unlock digitally</h4>
-                      <p [class]="'mt-2 text-sm leading-6 ' + (useContactlessCheckIn() ? 'text-slate-300' : 'text-slate-600')">
-                        Best for guests who want to skip the desk and receive smart lock access immediately after identity approval.
-                      </p>
-                    </div>
-                    <div [class]="'shrink-0 rounded-2xl p-3 ' + (useContactlessCheckIn() ? 'bg-white/10 text-cyan-300' : 'bg-cyan-50 text-cyan-700')">
-                      <mat-icon>verified_user</mat-icon>
+                      <div class="flex justify-between border-b border-slate-50 pb-4">
+                        <span class="text-slate-500 font-bold">Stay</span>
+                        <span class="text-slate-900 font-black">{{ calculateStayDays() }} Nights</span>
+                      </div>
+                      <div class="flex justify-between border-b border-slate-50 pb-4">
+                        <span class="text-slate-500 font-bold">Check-in</span>
+                        <span class="text-slate-900 font-black">{{ checkInDate() }}</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-slate-500 font-bold">Total Cost</span>
+                        <span class="text-blue-600 font-black text-xl">{{ formatPrice(calculateTotalPrice()) }}</span>
+                      </div>
                     </div>
                   </div>
 
-                  <div [class]="'rounded-2xl border px-4 py-4 text-sm leading-6 ' + (useContactlessCheckIn()
-                    ? 'border-white/10 bg-white/5 text-slate-200'
-                    : 'border-slate-200 bg-slate-50 text-slate-600')">
-                    Booking reference, passport capture, and selfie video or QR handoff are completed before the digital key is released.
+                  <div class="bg-slate-50 rounded-3xl p-8 flex flex-col justify-center items-center text-center space-y-4 border border-slate-100">
+                    <div class="h-16 w-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                      <mat-icon class="text-3xl">lock</mat-icon>
+                    </div>
+                    <h4 class="font-black text-slate-900">Secure Checkout</h4>
+                    <p class="text-sm text-slate-500 font-medium">
+                      Your booking is encrypted and processed through our secure partner networks.
+                    </p>
                   </div>
-                  <p [class]="'text-xs font-semibold uppercase tracking-[0.18em] ' + (useContactlessCheckIn() ? 'text-cyan-300' : 'text-cyan-700')">
-                    Optional path
-                  </p>
                 </div>
+              </div>
+            }
+
+            <!-- Navigation Buttons -->
+            <div class="pt-8 border-t border-slate-100 flex items-center justify-between">
+              <button 
+                (click)="prevStep()"
+                [disabled]="currentBookingStep() === 1 || isLoadingBooking()"
+                [class]="'px-8 py-4 rounded-2xl font-black transition-all ' + 
+                  (currentBookingStep() === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-600 hover:bg-slate-100')"
+              >
+                Back
               </button>
 
-              <button
-                (click)="useContactlessCheckIn.set(false)"
-                [class]="'rounded-[28px] border-2 p-5 text-left transition-all md:min-h-[360px] ' +
-                  (!useContactlessCheckIn()
-                    ? 'border-emerald-500 bg-emerald-50 text-slate-900 shadow-lg shadow-emerald-100'
-                    : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300 hover:shadow-md')"
-              >
-                <div class="flex h-full flex-col justify-between gap-6">
-                  <div class="flex items-start justify-between gap-4">
-                    <div class="min-w-0 flex-1 pr-2">
-                      <div class="inline-flex rounded-full bg-slate-900 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-white">
-                        Front Desk Route
-                      </div>
-                      <h4 class="mt-4 text-xl font-black">Book now, verify later</h4>
-                      <p class="mt-2 text-sm leading-6 text-slate-600">
-                        Keep the classic booking flow and let the hotel verify identity manually before or during arrival.
-                      </p>
-                    </div>
-                    <div [class]="'shrink-0 rounded-2xl p-3 ' + (!useContactlessCheckIn() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700')">
-                      <mat-icon>meeting_room</mat-icon>
-                    </div>
-                  </div>
-
-                  <div class="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm leading-6 text-slate-600">
-                    Best when the guest prefers desk support or when identity needs manual review before the room key is released.
-                  </div>
-                  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">
-                    Default option
-                  </p>
-                </div>
-              </button>
-            </div>
-          </div>
-          }
-
-          <!-- Payment Method Selection - ONLY FOR TRADITIONAL BOOKINGS -->
-          @if (!useContactlessCheckIn()) {
-          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-4">Payment Method</h3>
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
-              @for (method of getPaymentMethods(); track method.id) {
-                <button
-                  (click)="selectedPaymentMethod.set(method.id)"
-                  [class]="'p-3 rounded-lg border-2 transition text-center ' +
-                    (selectedPaymentMethod() === method.id
-                      ? 'border-blue-600 bg-blue-100'
-                      : 'border-gray-300 bg-white hover:border-blue-300')"
+              @if (currentBookingStep() < 4) {
+                <button 
+                  (click)="nextStep()"
+                  [disabled]="currentBookingStep() === 2 && (!customerName() || !customerEmail())"
+                  class="px-10 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black shadow-xl shadow-blue-200 transition-all active:scale-95"
                 >
-                  <div class="text-2xl mb-1">{{ method.icon }}</div>
-                  <p class="text-xs font-semibold text-gray-900">{{ method.name }}</p>
-                  <p class="text-xs text-gray-600">{{ method.description }}</p>
+                  Continue
+                </button>
+              } @else {
+                <button 
+                  (click)="submitBooking()"
+                  [disabled]="isLoadingBooking() || (!selectedPaymentMethod() && !useContactlessCheckIn())"
+                  class="px-12 py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black shadow-xl shadow-emerald-100 transition-all active:scale-95 flex items-center gap-3"
+                >
+                  @if (isLoadingBooking()) {
+                    <span class="animate-spin h-5 w-5 border-2 border-white/30 border-t-white rounded-full"></span>
+                    <span>Processing...</span>
+                  } @else {
+                    <mat-icon>check_circle</mat-icon>
+                    <span>Confirm & Book Now</span>
+                  }
                 </button>
               }
-            </div>
-
-            <!-- Dynamic Payment Forms -->
-            @if (selectedPaymentMethod() === 'credit-card' || selectedPaymentMethod() === 'debit-card') {
-              <div class="space-y-3 bg-white p-4 rounded-lg">
-                <h4 class="font-semibold text-gray-900 text-sm">{{ selectedPaymentMethod() === 'credit-card' ? 'Credit' : 'Debit' }} Card Details</h4>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Card Number *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="cardNumber"
-                    placeholder="1234 5678 9012 3456"
-                    maxlength="19"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Cardholder Name *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="cardholderName"
-                    placeholder="Name on card"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Month *</label>
-                    <select [(ngModel)]="expiryMonth" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                      <option value="">MM</option>
-                      @for (m of [1,2,3,4,5,6,7,8,9,10,11,12]; track m) {
-                        <option [value]="m.toString().padStart(2, '0')">{{ m.toString().padStart(2, '0') }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Year *</label>
-                    <select [(ngModel)]="expiryYear" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                      <option value="">YY</option>
-                      @for (y of [2025,2026,2027,2028,2029,2030]; track y) {
-                        <option [value]="y.toString().slice(-2)">{{ y }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">CVV *</label>
-                    <input
-                      type="password"
-                      [(ngModel)]="cvv"
-                      placeholder="123"
-                      maxlength="4"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            }
-
-            @if (selectedPaymentMethod() === 'bank-transfer') {
-              <div class="space-y-3 bg-white p-4 rounded-lg">
-                <h4 class="font-semibold text-gray-900 text-sm">Bank Details</h4>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Bank Name *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="bankName"
-                    placeholder="Your bank name"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Account Number *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="accountNumber"
-                    placeholder="Your account number"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Account Name *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="accountName"
-                    placeholder="Account holder name"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Bank Code</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="bankCode"
-                    placeholder="Optional bank code"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-              </div>
-            }
-
-            @if (selectedPaymentMethod() === 'mobile-money') {
-              <div class="space-y-3 bg-white p-4 rounded-lg">
-                <h4 class="font-semibold text-gray-900 text-sm">Mobile Money Details</h4>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Provider *</label>
-                  <select [(ngModel)]="mobileMoneyProvider" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                    <option value="">Select provider</option>
-                    <option value="MTN">MTN Mobile Money</option>
-                    <option value="Airtel">Airtel Money</option>
-                    <option value="Vodafone">Vodafone Cash</option>
-                    <option value="Telecel">Telecel</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Phone Number *</label>
-                  <input
-                    type="tel"
-                    [(ngModel)]="mobileMoneyPhone"
-                    placeholder="+1 (555) 000-0000"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-              </div>
-            }
-
-            @if (selectedPaymentMethod() === 'wallet') {
-              <div class="space-y-3 bg-white p-4 rounded-lg">
-                <h4 class="font-semibold text-gray-900 text-sm">Digital Wallet</h4>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Wallet ID *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="walletId"
-                    placeholder="Your wallet ID or email"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  />
-                </div>
-              </div>
-            }
-          </div>
-
-          <!-- Payment Error & Success Messages -->
-          }
-
-          @if (!useContactlessCheckIn()) {
-            @if (paymentError()) {
-              <div class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-lg text-sm">
-                ❌ {{ paymentError() }}
-              </div>
-            }
-
-            @if (paymentSuccess()) {
-              <div class="bg-green-50 border border-green-300 text-green-700 px-4 py-3 rounded-lg text-sm">
-                ✅ Payment approved! Processing your booking...
-              </div>
-            }
-          }
-
-          <!-- Contactless Check-In Info -->
-          @if (useContactlessCheckIn()) {
-            <div class="rounded-[24px] border border-cyan-200 bg-cyan-50 px-5 py-4 text-sm text-cyan-900">
-              <div class="flex items-start gap-3">
-                <div class="rounded-2xl bg-cyan-600 p-2 text-white">
-                  <mat-icon>qr_code_scanner</mat-icon>
-                </div>
-                <div>
-                  <p class="font-black">Self check-in is active for this reservation</p>
-                  <p class="mt-1 leading-6 text-cyan-800">
-                    Next step opens identity confirmation with booking reference, passport capture, selfie video, QR handoff support and automatic fallback to manual verification when checks do not pass.
-                  </p>
-                </div>
-              </div>
-            </div>
-          }
-
-          <!-- Error & Success Messages -->
-          @if (bookingError()) {
-            <div class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-lg text-sm">
-              ❌ {{ bookingError() }}
-            </div>
-          }
-
-          @if (bookingSuccess()) {
-            <div class="bg-emerald-50 border border-emerald-300 text-emerald-700 px-6 py-8 rounded-xl text-center space-y-4 animate-bounce-in">
-              <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <mat-icon class="text-4xl">check_circle</mat-icon>
-              </div>
-              <h3 class="text-2xl font-bold">Booking Update</h3>
-              <p class="text-emerald-600 font-medium">
-                {{ bookingStatusMessage() || 'Your stay at ' + hotel!.name + ' has been successfully booked.' }}
-              </p>
-              
-              <div class="pt-4">
-                <button (click)="closeBooking()" class="px-8 py-3 bg-emerald-600 text-white rounded-full font-bold hover:bg-emerald-700 transition shadow-lg">
-                  Continue to Dashboard
-                </button>
-              </div>
-            </div>
-          }
-
-          @if (!bookingSuccess()) {
-            <!-- Action Buttons -->
-            <div class="flex flex-col gap-3 sm:flex-row">
-              <button
-                (click)="submitBooking()"
-                [disabled]="isLoadingBooking() || bookingSuccess() || (!selectedPaymentMethod() && !useContactlessCheckIn())"
-                class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-bold py-3 px-4 rounded-lg transition"
-              >
-                @if (isLoadingBooking()) {
-                  <span>⏳ Processing...</span>
-                } @else if (showIdentityVerification()) {
-                  <span>🆔 Continue Identity Check</span>
-                } @else if (useContactlessCheckIn()) {
-                  <span>🔐 Start Self Check-In</span>
-                } @else {
-                  <span>💳 Proceed to Payment</span>
-                }
-              </button>
-              <button
-                (click)="closeBooking()"
-                [disabled]="isLoadingBooking()"
-                class="flex-1 bg-white border-2 border-gray-300 hover:border-gray-400 text-gray-900 font-bold py-3 px-4 rounded-lg transition disabled:opacity-50"
-              >
-                Cancel
-              </button>
             </div>
           }
         </div>

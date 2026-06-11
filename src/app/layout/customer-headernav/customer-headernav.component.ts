@@ -31,19 +31,17 @@ import { CustomerDashboardService } from '../../services/customer-dashboard.serv
         </div>
       </div>
 
-      <!-- Center: Search (Desktop) -->
-      <div class="hidden lg:flex flex-1 max-w-md mx-8">
-        <div class="relative w-full group">
-          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 group-focus-within:text-blue-600 transition-colors">
-            <mat-icon class="text-xl">search</mat-icon>
-          </span>
+      <!-- Center: Search (Desktop & Tablet) -->
+      <div class="hidden md:flex flex-1 max-w-md mx-4 lg:mx-8">
+        <div class="flex items-center w-full group bg-slate-50 border border-slate-200 rounded-2xl focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500 focus-within:bg-white transition-all shadow-inner px-4">
+          <mat-icon class="text-slate-400 group-focus-within:text-blue-600 transition-colors pointer-events-none">search</mat-icon>
           <input 
             type="text" 
-            placeholder="Search stays, orders, experiences..." 
-            class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-2xl bg-slate-50 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white transition-all text-sm font-medium shadow-inner"
+            placeholder="Search bookings, hotel services, room types..." 
+            class="flex-1 bg-transparent border-none focus:ring-0 py-2.5 pl-3 pr-2 text-sm font-medium text-slate-900 placeholder-slate-400"
           >
-          <div class="absolute inset-y-0 right-0 flex items-center pr-3">
-            <kbd class="hidden sm:inline-flex items-center px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-black text-slate-400">
+          <div class="hidden lg:flex items-center pointer-events-none">
+            <kbd class="inline-flex items-center px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-black text-slate-400">
               ⌘K
             </kbd>
           </div>

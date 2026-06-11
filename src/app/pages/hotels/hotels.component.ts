@@ -139,6 +139,7 @@ export class HotelsComponent implements OnInit, OnDestroy {
 
   // Booking Modal Signals
   showBookingForm = signal<boolean>(false);
+  currentBookingStep = signal<number>(1);
   selectedHotel = signal<Hotel | null>(null);
   selectedRoom = signal<Room | null>(null);
   isLoadingBooking = signal<boolean>(false);
@@ -222,7 +223,9 @@ export class HotelsComponent implements OnInit, OnDestroy {
     filtered = filtered.filter(h => h.price >= minPrice && h.price <= maxPrice);
 
     // Rating filter
-    filtered = filtered.filter(h => h.rating >= this.minRating());
+    if (this.minRating() > 0) {
+      filtered = filtered.filter(h => h.rating >= this.minRating());
+    }
 
     // Amenities filter
     const selectedAmenities = this.selectedAmenities();
@@ -239,6 +242,12 @@ export class HotelsComponent implements OnInit, OnDestroy {
     }
 
     return filtered;
+  });
+
+  hasActiveFilters = computed(() => {
+    return this.minRating() > 0 ||
+           this.selectedAmenities().length > 0 ||
+           this.selectedPropertyTypes().length > 0;
   });
 
   paginatedHotels = computed(() => {
@@ -1155,6 +1164,7 @@ export class HotelsComponent implements OnInit, OnDestroy {
           this.selectedHotel.set(hotel);
           this.selectedRoom.set(room);
           this.useContactlessCheckIn.set(false);
+          this.currentBookingStep.set(1);
           this.showBookingForm.set(true);
         } else {
           console.log('❌ Room is not available for selected dates');
@@ -1213,6 +1223,19 @@ export class HotelsComponent implements OnInit, OnDestroy {
     this.useContactlessCheckIn.set(false); // Reset to traditional booking by default
     this.clearPendingIdentityState();
     this.resetBookingForm();
+    this.currentBookingStep.set(1);
+  }
+
+  nextStep(): void {
+    if (this.currentBookingStep() < 4) {
+      this.currentBookingStep.update(s => s + 1);
+    }
+  }
+
+  prevStep(): void {
+    if (this.currentBookingStep() > 1) {
+      this.currentBookingStep.update(s => s - 1);
+    }
   }
 
   private clearPendingIdentityCleanupTimer(): void {

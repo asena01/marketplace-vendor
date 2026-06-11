@@ -1,7 +1,9 @@
-import { Component, OnDestroy, OnInit, signal, computed, effect } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, computed, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { CustomerService } from '../../../services/customer.service';
 import { BookingSmartLockAccessData, HotelAmenityService, HotelService } from '../../../services/hotel.service';
 import { ChatRealtimeService, ChatRealtimeEvent } from '../../../services/chat-realtime.service';
@@ -80,7 +82,7 @@ interface VendorChat {
 
 type HotelStayServiceCategory = 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'laundry';
 
-export type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'laundry' | 'orders' | 'chat' | 'call' | 'review' | 'checkout' | 'smart-key';
+export type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' | 'gym' | 'shuttle' | 'laundry' | 'orders' | 'chat' | 'call' | 'review' | 'checkout' | 'smart-key' | 'profile';
 
 @Component({
   selector: 'app-customer-hotel-bookings',
@@ -942,6 +944,9 @@ export type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' 
                                 }
                               </div>
                               <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                                @if (order.status === 'pending' || order.status === 'confirmed') {
+                                  <button (click)="startEditOrder(order, stay!)" class="text-blue-600 font-bold text-[10px] uppercase tracking-widest hover:underline">Edit Order</button>
+                                }
                                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
                                 <span class="font-black text-slate-900">₦{{ order.totalPrice.toLocaleString() }}</span>
                               </div>
@@ -1442,6 +1447,9 @@ export type StayMenuItem = 'restaurant' | 'bar' | 'service' | 'massage' | 'spa' 
                           }
                         </div>
                         <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                          @if (order.status === 'pending' || order.status === 'confirmed') {
+                            <button (click)="startEditOrder(order, booking!)" class="text-blue-600 font-bold text-[10px] uppercase tracking-widest hover:underline">Edit Order</button>
+                          }
                           <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
                           <span class="font-black text-slate-900">₦{{ order.totalPrice.toLocaleString() }}</span>
                         </div>
@@ -1680,6 +1688,7 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   roomServiceCategory = signal<'Food' | 'Beverage'>('Food');
   bookingDetailsData = signal<HotelBooking | null>(null);
   showOrderConfirmation = signal(false);
+  editingOrderId = signal<string | null>(null);
   activeStayMenuItem = signal<StayMenuItem>('restaurant');
   currentPage = signal(1);
   now = signal(Date.now());
@@ -1765,9 +1774,7 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
             ? service.category === 'shuttle'
           : service.category === activeItem;
 
-      return matchesCategory &&
-        service.isActive !== false &&
-        service.available !== false;
+      return matchesCategory && service.isActive !== false;
     });
   });
 
@@ -1778,12 +1785,14 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   constructor(
     private customerService: CustomerService,
     private hotelService: HotelService,
+    private http: HttpClient,
     private chatRealtimeService: ChatRealtimeService,
     private smartLockBellRealtimeService: SmartLockBellRealtimeService,
     private toastService: ToastService,
     private authService: AuthService,
     private browserNotificationService: BrowserNotificationService,
-    private dashboardService: CustomerDashboardService
+    private dashboardService: CustomerDashboardService,
+    private router: Router
   ) {
     // Manage contextual sidenav based on view mode and active stay
     effect(() => {
@@ -1900,24 +1909,23 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     }
 
     this.chatStreamDisconnect = this.chatRealtimeService.connectCustomer(userId, (event: ChatRealtimeEvent) => {
-      const selectedBooking = this.selectedBooking();
-      if (!selectedBooking?._id || event.vendorType !== 'hotel') {
+      if (event.vendorType !== 'hotel') {
         return;
       }
 
-      if (event.bookingId && event.bookingId !== selectedBooking._id) {
-        return;
-      }
+      const selectedBooking = this.selectedBooking();
+      const targetBooking = this.bookings().find(b => b._id === event.bookingId) || (selectedBooking?._id === event.bookingId ? selectedBooking : null);
 
       if (event.event === 'message-created' && (!this.browserNotificationService.isDocumentVisible() || this.activeStayMenuItem() !== 'chat')) {
-        this.browserNotificationService.show(`${selectedBooking.hotelName} replied`, {
+        const hotelName = targetBooking?.hotelName || selectedBooking?.hotelName || 'Hotel';
+        this.browserNotificationService.show(`${hotelName} replied`, {
           body: 'You have a new front desk message.',
-          tag: event.chatId || `hotel-chat-${selectedBooking._id}`
+          tag: event.chatId || (event.bookingId ? `hotel-chat-${event.bookingId}` : 'hotel-chat')
         });
       }
 
       this.loadBookings();
-      if (this.activeStayMenuItem() === 'chat') {
+      if (selectedBooking && selectedBooking._id === event.bookingId && this.activeStayMenuItem() === 'chat') {
         this.ensureHotelChat(selectedBooking, true);
       }
     });
@@ -2048,6 +2056,7 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   orderRoomService(booking: HotelBooking): void {
     this.selectedBooking.set(booking);
     this.selectedItems.set([]);
+    this.editingOrderId.set(null);
     this.roomServiceCategory.set('Food');
     this.currentPage.set(1);
     this.viewMode.set('room-service');
@@ -2067,11 +2076,12 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   openStayMenuPage(booking: HotelBooking, initialItem: StayMenuItem = 'restaurant'): void {
     this.selectedBooking.set(booking);
     this.activeStayMenuItem.set(initialItem);
+    this.editingOrderId.set(null);
     this.smartKeyData.set(null);
     this.smartKeyError.set('');
     this.smartKeyBellCount.set(0);
     this.stopSmartKeyBellSubscription();
-    this.roomServiceCategory.set('Food');
+    this.roomServiceCategory.set(initialItem === 'bar' ? 'Beverage' : 'Food');
     this.currentPage.set(1);
     this.viewMode.set('stay-menu');
     if (booking.hotelId || booking.hotel?._id) {
@@ -2102,6 +2112,8 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
       this.ensureHotelChat(booking);
     } else if (item === 'smart-key' && booking) {
       this.loadSmartKeyAccess(booking);
+    } else if (item === 'profile') {
+      this.router.navigate(['/customer-dashboard/profile']);
     }
   }
 
@@ -2741,14 +2753,19 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   }
 
   loadHotelAmenityServices(booking: HotelBooking): void {
-    const hotelId = booking.hotelId || booking.hotel?._id;
+    // Resolve hotel ID from booking, falling back to the hotel service's current ID
+    const hotelId = booking.hotelId || booking.hotel?._id || this.hotelService.hotelId;
     if (!hotelId) {
       this.hotelAmenityServices.set([]);
       return;
     }
 
+    // Ensure hotelService reflects the correct hotel
     this.hotelService.setHotelId(hotelId);
-    this.hotelService.getAmenityServices(1, 100).subscribe({
+
+    const url = `https://finsmart-track.onrender.com/hotels/${hotelId}/amenity-services?page=1&limit=100&includeInactive=false`;
+
+    this.http.get<any>(url).subscribe({
       next: (response) => {
         const services = Array.isArray(response.data) ? response.data : [];
         this.hotelAmenityServices.set(services);
@@ -2842,6 +2859,16 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
     }, 0);
   }
 
+  startEditOrder(order: any, booking: HotelBooking): void {
+    this.selectedBooking.set(booking);
+    this.editingOrderId.set(order._id);
+    this.selectedItems.set(order.items.map((i: any) => i.itemId || i._id));
+    this.activeStayMenuItem.set('restaurant');
+    this.viewMode.set('stay-menu');
+    this.currentPage.set(1);
+    this.toastService.info('You are now editing your order. Changes will be saved when you confirm.');
+  }
+
   submitRoomServiceOrder(): void {
     if (!this.selectedBooking() || this.selectedItems().length === 0) {
       this.toastService.warning('Please select at least one item');
@@ -2850,6 +2877,7 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
 
     const booking = this.selectedBooking();
     const items = this.roomServiceItems();
+    const editingOrderId = this.editingOrderId();
 
     // Transform selected item IDs into full item objects with quantities
     const orderItems = this.selectedItems().map(itemId => {
@@ -2870,37 +2898,46 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
       notes: ''
     };
 
-    console.log('📤 Submitting room service order:', orderData);
+    console.log(editingOrderId ? '📤 Updating room service order:' : '📤 Submitting room service order:', orderData);
 
-    this.customerService.orderRoomService(orderData).subscribe(
+    const request = editingOrderId
+      ? this.customerService.updateRoomServiceOrder(booking!._id, editingOrderId, orderData)
+      : this.customerService.orderRoomService(orderData);
+
+    request.subscribe(
       (response: any) => {
         console.log('✅ Room service order response:', response);
         const orderSucceeded = response?.success === true || response?.status === 'success';
         if (orderSucceeded) {
-          this.toastService.success('Room service order placed successfully!');
+          this.toastService.success(editingOrderId ? 'Order updated successfully!' : 'Room service order placed successfully!');
           this.showOrderConfirmation.set(false);
           this.selectedItems.set([]);
-          this.activeStayMenuItem.set('restaurant');
+          this.editingOrderId.set(null);
+          this.activeStayMenuItem.set('orders');
           this.viewMode.set('stay-menu');
           // Reload bookings to show new order
           this.loadBookings();
+          // Refresh dashboard badges to show the new room service order in the global timer
+          this.dashboardService.refreshBadges();
         } else {
-          this.toastService.error('Failed to place room service order');
+          this.toastService.error(editingOrderId ? 'Failed to update order' : 'Failed to place room service order');
         }
       },
       (error) => {
-        console.error('❌ Error placing room service order:', error);
-        this.toastService.error('Failed to place room service order');
+        console.error('❌ Error submitting room service order:', error);
+        this.toastService.error(editingOrderId ? 'Failed to update order' : 'Failed to place room service order');
       }
     );
   }
 
   getOrderStatusBadge(status: string): string {
     const badges: { [key: string]: string } = {
-      pending: 'Pending',
-      preparing: 'Preparing',
-      ready: 'Ready for Pickup',
-      delivered: 'Delivered',
+      pending: 'Order Confirmed',
+      confirmed: 'Order Confirmed',
+      preparing: 'Preparing Your Order',
+      ready: 'Ready for Dispatch',
+      'en-route': 'En Route to Your Room',
+      delivered: 'Delivered to Your Room',
       cancelled: 'Cancelled'
     };
     return badges[status] || status;
@@ -2909,8 +2946,10 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   getOrderStatusBadgeClass(status: string): string {
     const classes: { [key: string]: string } = {
       pending: 'inline-block px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold',
-      preparing: 'inline-block px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold',
+      confirmed: 'inline-block px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold',
+      preparing: 'inline-block px-2 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold',
       ready: 'inline-block px-2 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold',
+      'en-route': 'inline-block px-2 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold',
       delivered: 'inline-block px-2 py-1 rounded-full bg-green-100 text-green-800 text-xs font-semibold',
       cancelled: 'inline-block px-2 py-1 rounded-full bg-red-100 text-red-800 text-xs font-semibold'
     };
@@ -2918,12 +2957,14 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
   }
 
   getRoomServiceTrackingSteps(status: string): Array<{ label: string; active: boolean; complete: boolean }> {
-    const steps = ['Placed', 'Preparing', 'Ready', 'Delivered'];
+    const steps = ['Confirmed', 'Preparing', 'Ready', 'En Route', 'Delivered'];
     const statusIndexMap: Record<string, number> = {
       pending: 0,
+      confirmed: 0,
       preparing: 1,
       ready: 2,
-      delivered: 3,
+      'en-route': 3,
+      delivered: 4,
       cancelled: 0
     };
 
@@ -2938,9 +2979,11 @@ export class CustomerHotelBookingsComponent implements OnInit, OnDestroy {
 
   getRoomServiceProgress(status: string): number {
     const progressMap: Record<string, number> = {
-      pending: 25,
-      preparing: 50,
-      ready: 75,
+      pending: 20,
+      confirmed: 20,
+      preparing: 40,
+      ready: 60,
+      'en-route': 80,
       delivered: 100,
       cancelled: 0
     };
