@@ -1065,11 +1065,11 @@ export class HotelsComponent implements OnInit, OnDestroy {
     return rooms;
   }
 
-  getDisplayedRooms(hotelId: string, roomType: string, allRooms: Room[] | RoomVariant[]): Room[] | RoomVariant[] {
+  getDisplayedRooms<T extends Room | RoomVariant>(hotelId: string, roomType: string, allRooms: T[]): T[] {
     const currentPage = this.getRoomGroupPage(hotelId, roomType);
     const startIndex = (currentPage - 1) * this.roomsPerPage;
     const endIndex = startIndex + this.roomsPerPage;
-    return allRooms.slice(startIndex, endIndex);
+    return allRooms.slice(startIndex, endIndex) as T[];
   }
 
   getTotalRoomPages(totalRooms: number): number {
