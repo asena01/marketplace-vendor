@@ -333,24 +333,24 @@
               <span class="text-xs font-bold text-slate-500 uppercase tracking-widest mr-2">Active Filters:</span>
               
               @if (minRating() > 0) {
-                <div class="filter-chip active" (click)="minRating.set(0)">
+                <button class="filter-chip active" (click)="minRating.set(0)" aria-label="Remove rating filter">
                   <span>★ {{ minRating() }}+</span>
                   <mat-icon class="text-xs">close</mat-icon>
-                </div>
+                </button>
               }
 
               @for (type of selectedPropertyTypes(); track type) {
-                <div class="filter-chip active" (click)="togglePropertyType(type)">
+                <button class="filter-chip active" (click)="togglePropertyType(type)" [attr.aria-label]="'Remove ' + type + ' filter'">
                   <span>{{ type }}</span>
                   <mat-icon class="text-xs">close</mat-icon>
-                </div>
+                </button>
               }
 
               @for (amenity of selectedAmenities(); track amenity) {
-                <div class="filter-chip active" (click)="toggleAmenity(amenity)">
+                <button class="filter-chip active" (click)="toggleAmenity(amenity)" [attr.aria-label]="'Remove ' + amenity + ' filter'">
                   <span>{{ amenity }}</span>
                   <mat-icon class="text-xs">close</mat-icon>
-                </div>
+                </button>
               }
 
               <button (click)="clearFilters()" class="text-xs font-bold text-blue-600 hover:text-blue-800 ml-2">
@@ -420,10 +420,11 @@
                     <!-- Image/Carousel Thumbnail -->
                     <div class="w-full sm:w-56 h-52 sm:h-40 flex-shrink-0 bg-gray-100 rounded-2xl relative group overflow-hidden shadow-inner">
                       @let currentImg = getCurrentImage(hotel);
-                      @if (currentImg && currentImg.startsWith('http')) {
-                        <img [src]="currentImg" [alt]="hotel.name" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                      @if (currentImg && (currentImg.startsWith('http') || currentImg.startsWith('/api'))) {
+                        <img [src]="currentImg" [alt]="hotel.name" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+                        <div class="absolute inset-0 w-full h-full flex items-center justify-center text-4xl bg-blue-50" [style.display]="'none'">{{ hotel.icon || '🏨' }}</div>
                       } @else {
-                        <div class="w-full h-full flex items-center justify-center text-4xl bg-blue-50">🏨</div>
+                        <div class="w-full h-full flex items-center justify-center text-4xl bg-blue-50">{{ currentImg || hotel.icon || '🏨' }}</div>
                       }
                       <div class="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-slate-700 backdrop-blur-sm">
                         {{ hotel.type }}
@@ -447,6 +448,7 @@
                         </div>
                         <button
                           (click)="toggleFavorite(hotel.id); $event.stopPropagation()"
+                          [attr.aria-label]="isFavorite(hotel.id) ? 'Remove from favorites' : 'Add to favorites'"
                           [class]="'p-2 rounded-full transition-all ' +
                             (isFavorite(hotel.id) ? 'bg-red-50 text-red-500 scale-110' : 'bg-gray-100 text-gray-400 hover:text-red-400')"
                         >
@@ -456,10 +458,10 @@
 
                       <!-- Rating & Reviews -->
                       <div class="flex flex-wrap items-center gap-2.5 mb-4">
-                        <div class="flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-white shadow-sm cursor-pointer hover:bg-slate-800 transition-colors" (click)="openReviewModal(hotel); $event.stopPropagation()">
+                        <button class="flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-white shadow-sm cursor-pointer hover:bg-slate-800 transition-colors" (click)="openReviewModal(hotel); $event.stopPropagation()" aria-label="View reviews">
                           <span class="text-sm font-black">★ {{ hotel.rating }}</span>
                           <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">{{ hotel.reviews }} Reviews</span>
-                        </div>
+                        </button>
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-700">
                           {{ getTotalAvailableRooms(hotel) }} Rooms Available
                         </div>
@@ -484,8 +486,16 @@
                       <div class="flex flex-col gap-4 border-t border-slate-200 pt-4 sm:flex-row sm:items-end sm:justify-between">
                         <div class="space-y-1">
                           <p class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.26em]">Starting from</p>
-                          <div class="flex items-baseline gap-1">
+                          <div class="flex items-center gap-2 mb-1">
                             <span class="text-3xl font-black text-blue-700">{{ formatPrice(hotel.price) }}</span>
+                            @if ((hotel.discount || 0) > 0) {
+                              <span class="text-sm font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Save {{ hotel.discount }}%</span>
+                            }
+                          </div>
+                          @if ((hotel.discount || 0) > 0) {
+                            <p class="text-xs text-gray-500 line-through">{{ formatPrice((hotel.price / (1 - (hotel.discount || 0) / 100))) }}</p>
+                          }
+                          <div class="flex items-baseline gap-1">
                             <span class="text-xs font-bold text-gray-500 uppercase">per night</span>
                           </div>
                           <p class="text-xs text-slate-500">Includes live room-type availability for your dates</p>
@@ -507,21 +517,24 @@
                       <h4 class="font-semibold text-gray-900 mb-3">Photo Gallery</h4>
                       <div class="relative bg-gradient-to-br from-emerald-100 to-emerald-50 rounded-lg h-64 flex items-center justify-center text-6xl group overflow-hidden">
                         @let currentImg = getCurrentImage(hotel);
-                        @if (currentImg && currentImg.startsWith('http')) {
-                          <img [src]="currentImg" [alt]="hotel.name" class="w-full h-full object-cover" />
+                        @if (currentImg && (currentImg.startsWith('http') || currentImg.startsWith('/api'))) {
+                          <img [src]="currentImg" [alt]="hotel.name" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+                          <span [style.display]="'none'" class="absolute inset-0 w-full h-full flex items-center justify-center text-6xl">{{ hotel.icon || '🏨' }}</span>
                         } @else {
-                          <span>{{ currentImg }}</span>
+                          <span>{{ currentImg || hotel.icon || '🏨' }}</span>
                         }
 
                         @if (hotel.photos && hotel.photos.length > 1) {
                           <button
                             (click)="previousImage(hotel.id)"
+                            aria-label="Previous photo"
                             class="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
                           >
                             ←
                           </button>
                           <button
                             (click)="nextImage(hotel.id)"
+                            aria-label="Next photo"
                             class="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow-lg transition-all opacity-0 group-hover:opacity-100"
                           >
                             →
@@ -530,6 +543,8 @@
                             @for (img of hotel.photos; track $index) {
                               <button
                                 (click)="setCarouselIndex(hotel.id, $index)"
+                                [attr.aria-label]="'Go to photo ' + ($index + 1)"
+                                [attr.aria-current]="$index === getCarouselIndex(hotel.id) ? 'true' : 'false'"
                                 [class]="'w-2 h-2 rounded-full transition-all ' +
                                   (($index === getCarouselIndex(hotel.id)) ? 'bg-white w-8' : 'bg-white/50')"
                               ></button>
@@ -556,7 +571,11 @@
                             </div>
 
                             <div class="space-y-4">
-                              @for (variant of groupedRoom.variants; track variant.id) {
+                              @let paginatedVariants = getDisplayedRooms(hotel.id, groupedRoom.type, groupedRoom.variants);
+                              @let totalPages = getTotalRoomPages(groupedRoom.variants.length);
+                              @let currentPage = getRoomGroupPage(hotel.id, groupedRoom.type);
+
+                              @for (variant of paginatedVariants; track variant.id) {
                                 <div class="bg-slate-50/70 rounded-2xl p-4 border border-transparent hover:border-blue-200 hover:bg-white transition-all group">
                                   <div class="flex items-start justify-between mb-3">
                                     <div class="flex-1">
@@ -584,10 +603,39 @@
 
                                   <button
                                     (click)="selectRoomVariant(variant, hotel)"
-                                    class="w-full bg-slate-900 group-hover:bg-blue-600 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-slate-200 group-hover:shadow-blue-100 flex items-center justify-center gap-2"
+                                    [disabled]="variant.availableCount === 0"
+                                    [class]="'w-full text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 ' +
+                                      (variant.availableCount === 0
+                                        ? 'bg-gray-400 cursor-not-allowed opacity-50'
+                                        : 'bg-slate-900 group-hover:bg-blue-600 shadow-slate-200 group-hover:shadow-blue-100')"
                                   >
-                                    <span>Select Room</span>
-                                    <mat-icon class="text-sm">arrow_forward</mat-icon>
+                                    <span>{{ variant.availableCount > 0 ? 'Select Room' : 'Sold Out' }}</span>
+                                    @if (variant.availableCount > 0) {
+                                      <mat-icon class="text-sm">arrow_forward</mat-icon>
+                                    }
+                                  </button>
+                                </div>
+                              }
+
+                              <!-- Room Pagination -->
+                              @if (totalPages > 1) {
+                                <div class="flex items-center justify-center gap-2 mt-4 pt-4 border-t border-slate-100">
+                                  <button
+                                    (click)="goToPreviousRoomPage(hotel.id, groupedRoom.type)"
+                                    [disabled]="!canGoToPreviousPage(hotel.id, groupedRoom.type)"
+                                    aria-label="Previous room options"
+                                    class="px-3 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                                  >
+                                    ←
+                                  </button>
+                                  <span class="text-xs font-bold text-slate-600">Page {{ currentPage }} of {{ totalPages }}</span>
+                                  <button
+                                    (click)="goToNextRoomPage(hotel.id, groupedRoom.type)"
+                                    [disabled]="!canGoToNextPage(hotel.id, groupedRoom.type, groupedRoom.variants.length)"
+                                    aria-label="Next room options"
+                                    class="px-3 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                                  >
+                                    →
                                   </button>
                                 </div>
                               }
@@ -700,7 +748,7 @@
   @if (showBookingForm() && selectedHotel() && selectedRoom()) {
     @let hotel = selectedHotel();
     @let room = selectedRoom();
-    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-hidden">
+    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-hidden" role="presentation">
       <!-- Identity Verification Overlay -->
       @if (showIdentityVerification()) {
         <app-identity-verification
@@ -720,15 +768,15 @@
         ></app-identity-verification>
       }
 
-      <div class="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white shadow-2xl flex flex-col" [class.opacity-50]="showIdentityVerification()">
+      <div class="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white shadow-2xl flex flex-col" [class.opacity-50]="showIdentityVerification()" role="dialog" aria-modal="true" [attr.aria-labelledby]="'booking-modal-title-' + hotel?.id">
         <!-- Header & Stepper Progress -->
         <div class="bg-slate-900 text-white p-6 sticky top-0 z-20">
           <div class="flex items-center justify-between mb-8">
             <div>
-              <h2 class="text-2xl font-black tracking-tight">{{ hotel!.name }}</h2>
+              <h2 class="text-2xl font-black tracking-tight" [id]="'booking-modal-title-' + hotel?.id">{{ hotel!.name }}</h2>
               <p class="text-slate-400 text-sm font-bold uppercase tracking-widest mt-1">{{ room!.type }}</p>
             </div>
-            <button (click)="closeBooking()" class="h-10 w-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition text-2xl">✕</button>
+            <button (click)="closeBooking()" aria-label="Close booking modal" class="h-10 w-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition text-2xl">✕</button>
           </div>
 
           <!-- Stepper Progress Bar -->
@@ -768,6 +816,26 @@
 
         <!-- Content -->
         <div class="p-8 space-y-8 flex-1">
+          <!-- Error Messages -->
+          @if (bookingError()) {
+            <div class="bg-red-50 border-l-4 border-red-600 p-4 rounded-lg flex gap-3 items-start animate-slide-up">
+              <mat-icon class="text-red-600 flex-shrink-0">error</mat-icon>
+              <div class="flex-1">
+                <p class="font-bold text-red-700">Booking Error</p>
+                <p class="text-sm text-red-600 mt-1">{{ bookingError() }}</p>
+              </div>
+            </div>
+          }
+          @if (paymentError()) {
+            <div class="bg-red-50 border-l-4 border-red-600 p-4 rounded-lg flex gap-3 items-start animate-slide-up">
+              <mat-icon class="text-red-600 flex-shrink-0">payment</mat-icon>
+              <div class="flex-1">
+                <p class="font-bold text-red-700">Payment Error</p>
+                <p class="text-sm text-red-600 mt-1">{{ paymentError() }}</p>
+              </div>
+            </div>
+          }
+
           @if (bookingSuccess()) {
             <!-- Success State -->
             <div class="py-12 text-center space-y-6 animate-scale-in">
@@ -1147,13 +1215,13 @@
   <!-- Review Modal -->
   @if (showReviewModal() && selectedHotelForReview()) {
     @let hotel = selectedHotelForReview();
-    <div class="fixed inset-0 bg-black/60 z-50 flex items-start justify-center p-4 overflow-y-auto pt-4 md:pt-20">
-      <div class="bg-white rounded-lg max-w-md w-full shadow-2xl animate-scale-in">
+    <div class="fixed inset-0 bg-black/60 z-50 flex items-start justify-center p-4 overflow-y-auto pt-4 md:pt-20" role="presentation">
+      <div class="bg-white rounded-lg max-w-md w-full shadow-2xl animate-scale-in" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
         <!-- Header -->
         <div class="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white p-6 border-b border-emerald-800">
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-bold">Leave a Review</h2>
-            <button (click)="closeReviewModal()" class="text-2xl font-bold hover:text-emerald-100 transition">✕</button>
+            <h2 class="text-xl font-bold" id="review-modal-title">Leave a Review</h2>
+            <button (click)="closeReviewModal()" aria-label="Close review modal" class="text-2xl font-bold hover:text-emerald-100 transition">✕</button>
           </div>
         </div>
 
@@ -1211,13 +1279,13 @@
 
   <!-- Date Picker Overlay -->
   @if (showDatePickerOverlay()) {
-    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-hidden">
-      <div class="bg-white rounded-xl max-w-md w-full shadow-2xl animate-scale-in">
+    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-hidden" role="presentation">
+      <div class="bg-white rounded-xl max-w-md w-full shadow-2xl animate-scale-in" role="dialog" aria-modal="true" aria-labelledby="date-picker-title">
         <!-- Header -->
         <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 border-b border-blue-800">
           <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold">Select Your Dates</h2>
-            <button (click)="closeDatePickerOverlay()" class="text-3xl font-bold hover:text-blue-100 transition">✕</button>
+            <h2 class="text-2xl font-bold" id="date-picker-title">Select Your Dates</h2>
+            <button (click)="closeDatePickerOverlay()" aria-label="Close date picker" class="text-3xl font-bold hover:text-blue-100 transition">✕</button>
           </div>
         </div>
 
