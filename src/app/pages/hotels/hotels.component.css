@@ -214,7 +214,6 @@ input[type="range"]::-moz-range-thumb:hover {
   transform: translateY(-50%);
   z-index: 10;
   background: rgba(255, 255, 255, 0.9);
-  hover: background rgba(255, 255, 255, 1);
   border: none;
   border-radius: 50%;
   width: 40px;
@@ -390,9 +389,11 @@ input[type="range"]::-moz-range-thumb:hover {
 
 .modal-content {
   padding: 24px;
-  space: 24px;
   overflow-y: auto;
   max-height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 /* Ensure modal scrolls properly */
@@ -537,10 +538,6 @@ select:focus {
 
 /* Responsive adjustments */
 @media (max-width: 640px) {
-  .grid {
-    gap: 12px;
-  }
-
   h1 {
     font-size: 2rem;
   }
@@ -564,18 +561,6 @@ select:focus {
   .pagination-btn {
     padding: 6px 12px;
     font-size: 12px;
-  }
-}
-
-@media (min-width: 641px) and (max-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1025px) {
-  .grid {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 

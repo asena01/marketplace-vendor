@@ -996,9 +996,17 @@ export class HotelsComponent implements OnInit, OnDestroy {
     const currentImage = hotel.photos[index];
     // If it's an object with URL (from API)
     if (typeof currentImage === 'object' && 'url' in currentImage) {
-      return currentImage.url;
+      return this.buildImageUrl(currentImage.url);
     }
-    // If it's a string (emoji or URL)
+    // If it's a string starting with http, it's a full URL
+    if (typeof currentImage === 'string' && currentImage.startsWith('http')) {
+      return currentImage;
+    }
+    // If it's a relative path, build full URL
+    if (typeof currentImage === 'string' && !currentImage.startsWith('http') && !currentImage.match(/^[🏨🏝️👔💎🤿🐠🌴]/)) {
+      return this.buildImageUrl(currentImage);
+    }
+    // Otherwise, treat as emoji or fallback
     return currentImage as string;
   }
 
@@ -1057,11 +1065,11 @@ export class HotelsComponent implements OnInit, OnDestroy {
     return rooms;
   }
 
-  getDisplayedRooms(hotelId: string, roomType: string, allRooms: Room[]): Room[] {
+  getDisplayedRooms<T extends Room | RoomVariant>(hotelId: string, roomType: string, allRooms: T[]): T[] {
     const currentPage = this.getRoomGroupPage(hotelId, roomType);
     const startIndex = (currentPage - 1) * this.roomsPerPage;
     const endIndex = startIndex + this.roomsPerPage;
-    return allRooms.slice(startIndex, endIndex);
+    return allRooms.slice(startIndex, endIndex) as T[];
   }
 
   getTotalRoomPages(totalRooms: number): number {
